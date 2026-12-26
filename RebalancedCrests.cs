@@ -3,6 +3,7 @@ using BepInEx;
 using HarmonyLib;
 using RebalancedCrests.Core;
 using RebalancedCrests.Crests;
+using RebalancedCrests.Crests.Architect;
 using RebalancedCrests.Crests.Beast;
 using RebalancedCrests.Crests.Hunter;
 using RebalancedCrests.Crests.Reaper;
@@ -52,6 +53,8 @@ namespace RebalancedCrests
             _tweaks.Add(new SingleSwipeNeedleStrikeTweak(Config));
 
             _tweaks.Add(new ExtraBlueSlotTweak(Config));
+
+            _tweaks.Add(new DrillPogoWindupTweak(Config));
 
             DebugLog.Init(Config, Logger);
             CrestDump.Init(Config, Logger);
