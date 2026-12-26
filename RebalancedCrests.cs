@@ -16,7 +16,7 @@ using Silksong.ModMenu.Screens;
 
 namespace RebalancedCrests
 {
-    [BepInPlugin("com.thenordicone.rebalancedcrests", "Rebalanced Crests", "2.0.2")]
+    [BepInPlugin("com.thenordicone.rebalancedcrests", "Rebalanced Crests", "2.1.0")]
     [BepInDependency(ModMenuPlugin.Id)]
     public class RebalancedCrests : BaseUnityPlugin, IModMenuCustomMenu
     {
