@@ -20,8 +20,13 @@ namespace RebalancedCrests.Core
 
         internal static FsmState GetState(this PlayMakerFSM fsm, string stateName)
         {
-            return fsm.Fsm.States.FirstOrDefault(state => state.Name == stateName)
-                   ?? throw new InvalidOperationException($"FSM '{fsm.FsmName}' has no state '{stateName}'");
+            return fsm.Fsm.FindState(stateName);
+        }
+
+        internal static FsmState FindState(this Fsm fsm, string stateName)
+        {
+            return fsm.States.FirstOrDefault(state => state.Name == stateName)
+                   ?? throw new InvalidOperationException($"FSM '{fsm.Name}' has no state '{stateName}'");
         }
 
         internal static bool HasAction<T>(this FsmState state, Func<T, bool> predicate) where T : FsmStateAction

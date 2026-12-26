@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <IsPackable>false</IsPackable>
+        <SilksongFolder>$(MSBuildProjectDirectory)/../../../SteamLibrary/steamapps/common/Hollow Knight Silksong</SilksongFolder>
+        <GameAssemblies>$(SilksongFolder)/Hollow Knight Silksong_Data/Managed</GameAssemblies>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0"/>
+        <PackageReference Include="NUnit" Version="4.3.2"/>
+        <PackageReference Include="NUnit3TestAdapter" Version="5.0.0"/>
+        <!-- Newer than the mod's, because the game's version does not run on current .NET -->
+        <PackageReference Include="HarmonyX" Version="2.16.0"/>
+        <PackageReference Include="Mono.Cecil" Version="0.11.6"/>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- No SilksongFolder, so running the tests does not deploy the mod to the game -->
+        <ProjectReference Include="../RebalancedCrests.csproj" AdditionalProperties="SilksongFolder=none"/>
+        <!-- Compile only. GameAssemblyLoader loads them at runtime. -->
+        <Reference Include="$(GameAssemblies)/Assembly-CSharp.dll" Private="false"/>
+        <Reference Include="$(GameAssemblies)/PlayMaker.dll" Private="false"/>
+        <Reference Include="$(GameAssemblies)/UnityEngine.CoreModule.dll" Private="false"/>
+        <AssemblyMetadata Include="GameAssemblies" Value="$(GameAssemblies)"/>
+    </ItemGroup>
+</Project>

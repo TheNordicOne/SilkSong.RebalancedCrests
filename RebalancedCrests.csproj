@@ -15,6 +15,10 @@
         <PackageReference Include="Silksong.ModMenu" Version="0.8.0"/>
         <PackageReference Include="Silksong.GameLibs" Version="1.2.0-silksong1.0.30000" PrivateAssets="all"/>
     </ItemGroup>
+    <ItemGroup>
+        <Compile Remove="Tests/**"/>
+        <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
+    </ItemGroup>
     <Target Name="DeployToGame" AfterTargets="Build" Condition="Exists('$(SilksongFolder)')">
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>
     </Target>

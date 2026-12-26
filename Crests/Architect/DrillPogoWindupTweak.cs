@@ -36,9 +36,13 @@ namespace RebalancedCrests.Crests.Architect
 
         internal override void Apply(HeroController hero)
         {
-            var fsm = hero.GetFsm("Crest Attacks");
-            AddWindup(fsm.GetState("ToolM ChargeStart"), ChargeStartSeconds);
-            AddWindup(fsm.GetState("ToolM Antic"), AnticSeconds);
+            AddWindups(hero.GetFsm("Crest Attacks").Fsm);
+        }
+
+        internal void AddWindups(Fsm fsm)
+        {
+            AddWindup(fsm.FindState("ToolM ChargeStart"), ChargeStartSeconds);
+            AddWindup(fsm.FindState("ToolM Antic"), AnticSeconds);
         }
 
         private void AddWindup(FsmState state, float vanillaSeconds)
