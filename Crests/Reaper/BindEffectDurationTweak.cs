@@ -10,8 +10,8 @@ namespace RebalancedCrests.Crests.Reaper
 {
     /// <summary>
     /// Silk Steal (Reaper bind effect, reaper mode) is no longer cancelled by taking damage, so it always lasts its full
-    /// duration (Gameplay.ReaperModeDuration, 10 s). Vanilla: HeroController.TakeDamage calls ResetReaperCrestState()
-    /// on any damage. That single call is redirected.
+    /// duration (Gameplay.ReaperModeDuration, 10 s). Vanilla: HeroController.OnHeroTookDamage calls
+    /// ResetReaperCrestState() on any damage. That single call is redirected.
     /// </summary>
     [HarmonyPatch]
     internal sealed class BindEffectDurationTweak : Tweak
@@ -26,7 +26,7 @@ namespace RebalancedCrests.Crests.Reaper
             _instance = this;
         }
 
-        [HarmonyPatch(typeof(HeroController), nameof(HeroController.TakeDamage))]
+        [HarmonyPatch(typeof(HeroController), "OnHeroTookDamage")]
         [HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> KeepOnDamage(IEnumerable<CodeInstruction> instructions)
         {
@@ -47,7 +47,7 @@ namespace RebalancedCrests.Crests.Reaper
 
             if (replaced != 1)
             {
-                throw new InvalidOperationException($"Expected one Silk Steal reset in TakeDamage, found {replaced}");
+                throw new InvalidOperationException($"Expected one Silk Steal reset in OnHeroTookDamage, found {replaced}");
             }
         }
 

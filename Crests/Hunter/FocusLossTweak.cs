@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -10,8 +9,8 @@ namespace RebalancedCrests.Crests.Hunter
 {
     /// <summary>
     /// Hunter_v2/v3 lose a fixed amount of focus (combo meter hits) per hit taken instead of all of it.
-    /// Vanilla calls ResetHunterUpgCrestState() from HeroController.TakeDamage and DoSpecialDamage. Those two calls
-    /// are redirected. Every other reset (death, crest/tool changes, respawn, maggots) stays a full reset.
+    /// Vanilla calls ResetHunterUpgCrestState() from HeroController.OnHeroTookDamage, which TakeDamage and
+    /// DoSpecialDamage share. That call is redirected. Every other reset (death, crest/tool changes, respawn, maggots) stays a full reset.
     /// </summary>
     [HarmonyPatch]
     internal sealed class FocusLossTweak : Tweak
@@ -31,13 +30,9 @@ namespace RebalancedCrests.Crests.Hunter
 
         internal ConfigEntry<int> Amount { get; }
 
-        private static IEnumerable<MethodBase> TargetMethods()
-        {
-            yield return AccessTools.Method(typeof(HeroController), nameof(HeroController.TakeDamage));
-            yield return AccessTools.Method(typeof(HeroController), "DoSpecialDamage");
-        }
-
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        [HarmonyPatch(typeof(HeroController), "OnHeroTookDamage")]
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> KeepSomeOnDamage(IEnumerable<CodeInstruction> instructions)
         {
             var reset = AccessTools.Method(typeof(HeroController), "ResetHunterUpgCrestState");
             var replacement = AccessTools.Method(typeof(FocusLossTweak), nameof(OnHeroDamaged));
@@ -56,7 +51,7 @@ namespace RebalancedCrests.Crests.Hunter
 
             if (replaced != 1)
             {
-                throw new InvalidOperationException($"Expected one focus reset in {original.Name}, found {replaced}");
+                throw new InvalidOperationException($"Expected one focus reset in OnHeroTookDamage, found {replaced}");
             }
         }
 
