@@ -48,7 +48,8 @@ namespace RebalancedCrests.Crests.Beast
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
                 + "StrikeTwice: Hornet swings upwards the moment you release, leaps as in vanilla and swings down at "
-                + "the end of the leap. What a hit or block during the leap does is set by 'Needle Strike - Leap hit'.");
+                + "the end of the leap. What a hit during the leap does is set by 'Needle Strike - Leap hit'. A blocked swing "
+                + "always bounces her back, and a block before the second swing cancels it so you can react.");
             HitTwice = config.Bind(Crest.Name, "Needle Strike - Hit twice", true,
                 "StrikeTwice only. On: both swings can hit the same enemy, each with 'Needle Strike - Damage per hit'. "
                 + "Off: an enemy is hit once per Needle Strike, with full damage.");
@@ -58,12 +59,13 @@ namespace RebalancedCrests.Crests.Beast
                     + "Needle Strike, which deals 2.5 times a normal swing.",
                     new AcceptableValueRange<int>(10, 100)));
             LeapHit = config.Bind(Crest.Name, "Needle Strike - Leap hit", LeapHitReaction.Bounce,
-                "StrikeTwice only. What a hit or block during the leap does, so Hornet does not fly into the enemy. "
+                "StrikeTwice only. What a hit during the leap does, so Hornet does not fly into the enemy. "
                 + "Bounce: she is pushed back, see 'Needle Strike - Bounce speed' and 'Needle Strike - Bounce seconds'. "
                 + "HardStop: she stops moving forward and up and drops where she is, the second swing comes as usual. "
                 + "SwingAtOnce: the leap ends and the second swing comes right away, then she is pushed back.");
             BounceSpeed = config.Bind(Crest.Name, "Needle Strike - Bounce speed", 3.75f,
-                new ConfigDescription("Speed of the push back. 3.75 = the push back after a normal swing hits.",
+                new ConfigDescription("Speed of the push back after a Bounce leap hit or a blocked swing. "
+                    + "3.75 = the push back after a normal swing hits.",
                     new AcceptableValueRange<float>(0.5f, 20f)));
             BounceSeconds = config.Bind(Crest.Name, "Needle Strike - Bounce seconds", 0.16f,
                 new ConfigDescription("How long the push back lasts. 0.16 = the push back after a normal swing hits.",
@@ -252,6 +254,7 @@ namespace RebalancedCrests.Crests.Beast
         private bool _scaled;
         private bool _mirrored;
         private bool _reacted;
+        private bool _blockBounced;
         private bool _pushing;
         private int _pushStepsLeft;
         private float _awayDirection;
@@ -262,8 +265,8 @@ namespace RebalancedCrests.Crests.Beast
             foreach (var damager in _damageEnemies)
             {
                 damager.DamagedEnemyGameObject += React;
-                damager.ParriedEnemy += () => React(null);
-                damager.Tinked.AddListener(() => React(null));
+                damager.ParriedEnemy += Blocked;
+                damager.Tinked.AddListener(Blocked);
             }
 
             _vanillaMultipliers = _damageEnemies.Select(damager => damager.nailDamageMultiplier).ToArray();
@@ -279,6 +282,34 @@ namespace RebalancedCrests.Crests.Beast
         private static NeedleStrikeLeapTweak Tweak => NeedleStrikeLeapTweak.Instance;
 
         /// <summary>
+        /// A block always bounces Hornet back, whatever 'Leap hit' says. A block of the first swing or during the leap
+        /// also cancels the second swing: the slash is turned off and the Nail Arts FSM goes to "Set Finished", which
+        /// gives control back (Regain Partial Control), so the player can react.
+        /// </summary>
+        private void Blocked()
+        {
+            if (Tweak == null || _blockBounced || !isActiveAndEnabled)
+            {
+                return;
+            }
+
+            _blockBounced = true;
+            var direction = _hero.cState.facingRight ? -1f : 1f;
+            StrikeBounce.Begin(_hero, direction, Tweak.BounceSpeed.Value, Tweak.BounceSeconds.Value);
+            if (!Holding)
+            {
+                Core.DebugLog.Tweak(Tweak, "Needle Strike second swing blocked, Hornet bounces back");
+                return;
+            }
+
+            _reacted = true;
+            _pushing = false;
+            Core.DebugLog.Tweak(Tweak, "Needle Strike blocked during the leap, Hornet bounces back, second swing cancelled");
+            Fsm?.SetState("Set Finished");
+            gameObject.SetActive(false);
+        }
+
+        /// <summary>
         /// Starts holding. Call before the slash is activated.
         /// </summary>
         internal void Begin(float damageShare, NeedleStrikeLeapTweak.LeapHitReaction reaction)
@@ -286,6 +317,7 @@ namespace RebalancedCrests.Crests.Beast
             Holding = true;
             _reaction = reaction;
             _reacted = false;
+            _blockBounced = false;
             _pushing = false;
             _pushStepsLeft = 0;
             Mirror(true);
@@ -326,19 +358,17 @@ namespace RebalancedCrests.Crests.Beast
             transform.localScale = scale;
         }
 
-        /// <param name="enemy">The enemy hit, or null for a block (then away from where Hornet faces).</param>
+        /// <param name="enemy">The enemy hit.</param>
         private void React(GameObject enemy)
         {
-            if (!Holding || _reacted)
+            if (!Holding || _reacted || !enemy)
             {
                 return;
             }
 
             _reacted = true;
-            _awayDirection = enemy
-                ? Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x)
-                : _hero.cState.facingRight ? -1f : 1f;
-            Core.DebugLog.Tweak(Tweak, $"Needle Strike leap {(enemy ? "hit" : "blocked")}, {_reaction}");
+            _awayDirection = Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x);
+            Core.DebugLog.Tweak(Tweak, $"Needle Strike leap hit, {_reaction}");
             switch (_reaction)
             {
                 case NeedleStrikeLeapTweak.LeapHitReaction.Bounce:
@@ -496,5 +526,51 @@ namespace RebalancedCrests.Crests.Beast
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Pushes Hornet back after a blocked StrikeTwice Needle Strike. It lives on the hero, because the slash that was
+    /// blocked is often turned off right away. It sets her horizontal speed in FixedUpdate and LateUpdate (the Nail
+    /// Arts FSM's actions set velocity in Update) for the given seconds.
+    /// </summary>
+    internal sealed class StrikeBounce : MonoBehaviour
+    {
+        private Rigidbody2D _body;
+        private float _direction;
+        private float _speed;
+        private int _stepsLeft;
+
+        internal static void Begin(HeroController hero, float direction, float speed, float seconds)
+        {
+            var bounce = hero.GetComponent<StrikeBounce>() ?? hero.gameObject.AddComponent<StrikeBounce>();
+            bounce._body = hero.GetComponent<Rigidbody2D>();
+            bounce._direction = direction;
+            bounce._speed = speed;
+            bounce._stepsLeft = Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime));
+            bounce.Push();
+        }
+
+        private void Push()
+        {
+            if (_stepsLeft <= 0 || !_body)
+            {
+                return;
+            }
+
+            var velocity = _body.linearVelocity;
+            velocity.x = _direction * _speed;
+            _body.linearVelocity = velocity;
+        }
+
+        private void FixedUpdate()
+        {
+            Push();
+            if (_stepsLeft > 0)
+            {
+                _stepsLeft--;
+            }
+        }
+
+        private void LateUpdate() => Push();
     }
 }
