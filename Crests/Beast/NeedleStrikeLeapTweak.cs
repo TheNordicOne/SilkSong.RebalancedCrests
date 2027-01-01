@@ -18,9 +18,9 @@ namespace RebalancedCrests.Crests.Beast
     ///   slash still ends on frame 6.
     /// - HitOnRelease: the leap stays as in vanilla. An action on the antic activates the slash at once (and sets
     ///   "Current Charge Slash" so the FSM's own cleanup turns it off). <see cref="HeldSlash"/> keeps its damager
-    ///   colliders on and its sprites hidden while Hornet leaps. An action on "Warrior2 Slash" (whose own activation then
-    ///   does nothing, the slash is already active) restarts the blade Animators, so the slash is seen and swung as in
-    ///   vanilla. Enemies hit during the leap are not hit again.
+    ///   colliders on while Hornet leaps and shows the leap as 'Needle Strike - Leap visual' says. An action on
+    ///   "Warrior2 Slash" (whose own activation then does nothing, the slash is already active) ends the hold. Enemies
+    ///   hit during the leap are not hit again.
     /// </summary>
     internal sealed class NeedleStrikeLeapTweak : Tweak
     {
@@ -46,6 +46,11 @@ namespace RebalancedCrests.Crests.Beast
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
                 + "HitOnRelease: Hornet leaps as in vanilla and hits enemies from the moment you release.");
+            Visual = config.Bind(Crest.Name, "Needle Strike - Leap visual", LeapVisual.HeldBlade,
+                "How HitOnRelease shows that the leap hits. "
+                + "HeldBlade: the blade is held in front of Hornet during the leap, then swings as usual. "
+                + "SwingAtRelease: the swing plays when you release. "
+                + "SwingTwice: the swing plays when you release and again at the end of the leap.");
         }
 
         internal enum LeapMode
@@ -56,6 +61,8 @@ namespace RebalancedCrests.Crests.Beast
         }
 
         private ConfigEntry<LeapMode> Mode { get; }
+
+        private ConfigEntry<LeapVisual> Visual { get; }
 
         protected override bool IsOwnEnabled => Mode.Value != LeapMode.Vanilla;
 
@@ -151,8 +158,8 @@ namespace RebalancedCrests.Crests.Beast
                     var held = slash.GetComponent<HeldSlash>() ?? slash.gameObject.AddComponent<HeldSlash>();
                     held.Fsm = Fsm;
                     slash.gameObject.SetActive(true);
-                    held.Holding = true;
-                    Core.DebugLog.Tweak(Tweak, "Needle Strike hits from release, during the leap");
+                    held.Begin(Tweak.Visual.Value);
+                    Core.DebugLog.Tweak(Tweak, $"Needle Strike hits from release, during the leap ({Tweak.Visual.Value})");
                     return;
                 }
 
@@ -163,16 +170,32 @@ namespace RebalancedCrests.Crests.Beast
                     return;
                 }
 
-                var shown = heldSlash.Release();
-                Core.DebugLog.Tweak(Tweak, $"Needle Strike slash shown again ({shown} sprites)");
+                heldSlash.Release();
+                Core.DebugLog.Tweak(Tweak, "Needle Strike leap ends, slash as usual");
             }
         }
     }
 
     /// <summary>
-    /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on
-    /// and its sprites stay hidden. <see cref="Release"/> restarts the Animators for the visible slash. If the Nail
-    /// Arts FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
+    /// How a HitOnRelease Needle Strike shows that its leap hits.
+    /// </summary>
+    internal enum LeapVisual
+    {
+        /// <summary>The slash's first frame stays in front of Hornet during the leap, the swing plays at the usual moment.</summary>
+        HeldBlade,
+
+        /// <summary>The swing plays at release, nothing plays at the usual moment.</summary>
+        SwingAtRelease,
+
+        /// <summary>The swing plays at release and again at the usual moment.</summary>
+        SwingTwice,
+    }
+
+    /// <summary>
+    /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on.
+    /// The activation at release plays the swing. HeldBlade freezes the blade Animators on their first frame instead.
+    /// <see cref="Release"/> (at the usual slash moment) restarts the Animators for HeldBlade and SwingTwice. If the
+    /// Nail Arts FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
     /// </summary>
     internal sealed class HeldSlash : MonoBehaviour
     {
@@ -180,8 +203,9 @@ namespace RebalancedCrests.Crests.Beast
         internal bool Holding;
 
         private Collider2D[] _damagers;
-        private SpriteRenderer[] _sprites;
-        private bool[] _spriteWasOn;
+        private Animator[] _animators;
+        private LeapVisual _visual;
+        private bool _frozen;
 
         private void Awake()
         {
@@ -189,13 +213,32 @@ namespace RebalancedCrests.Crests.Beast
                 .Select(damager => damager.GetComponent<Collider2D>())
                 .Where(collider => collider)
                 .ToArray();
-            _sprites = GetComponentsInChildren<SpriteRenderer>(true);
+            _animators = GetComponentsInChildren<Animator>(true);
+        }
+
+        /// <summary>
+        /// Starts holding. Call after the slash is activated.
+        /// </summary>
+        internal void Begin(LeapVisual visual)
+        {
+            _visual = visual;
+            Holding = true;
+            if (visual == LeapVisual.HeldBlade)
+            {
+                // Just activated, the Animators start their clip at 0 s. Speed 0 keeps them on the first frame.
+                foreach (var animator in _animators)
+                {
+                    animator.speed = 0f;
+                }
+
+                _frozen = true;
+            }
         }
 
         private void OnDisable()
         {
             Holding = false;
-            _spriteWasOn = null;
+            Unfreeze();
         }
 
         private void LateUpdate()
@@ -215,39 +258,44 @@ namespace RebalancedCrests.Crests.Beast
             {
                 damager.enabled = true;
             }
+        }
 
-            if (_spriteWasOn == null)
+        /// <summary>
+        /// Ends holding at the usual slash moment and plays the swing there if the visual has one.
+        /// </summary>
+        internal void Release()
+        {
+            Holding = false;
+            Unfreeze();
+            if (_visual != LeapVisual.SwingAtRelease)
             {
-                _spriteWasOn = _sprites.Select(sprite => sprite.enabled).ToArray();
-            }
-
-            foreach (var sprite in _sprites)
-            {
-                sprite.enabled = false;
+                Restart();
             }
         }
 
-        /// <returns>How many sprites were shown again.</returns>
-        internal int Release()
+        private void Unfreeze()
         {
-            Holding = false;
-            var shown = 0;
-            for (var i = 0; _spriteWasOn != null && i < _sprites.Length; i++)
+            if (!_frozen)
             {
-                if (_spriteWasOn[i] && _sprites[i])
+                return;
+            }
+
+            _frozen = false;
+            foreach (var animator in _animators)
+            {
+                animator.speed = 1f;
+            }
+        }
+
+        private void Restart()
+        {
+            foreach (var animator in _animators)
+            {
+                if (animator.isActiveAndEnabled)
                 {
-                    _sprites[i].enabled = true;
-                    shown++;
+                    animator.Play(animator.GetCurrentAnimatorStateInfo(0).fullPathHash, 0, 0f);
                 }
             }
-
-            _spriteWasOn = null;
-            foreach (var animator in GetComponentsInChildren<Animator>())
-            {
-                animator.Play(animator.GetCurrentAnimatorStateInfo(0).fullPathHash, 0, 0f);
-            }
-
-            return shown;
         }
     }
 }
