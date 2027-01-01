@@ -19,11 +19,7 @@
         <Compile Remove="Tests/**"/>
         <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
     </ItemGroup>
-    <ItemGroup>
-        <!-- Beast's Needolin piano loop, loaded from next to the DLL -->
-        <PluginAsset Include="needolin_piano.*"/>
-    </ItemGroup>
     <Target Name="DeployToGame" AfterTargets="Build" Condition="Exists('$(SilksongFolder)')">
-        <Copy SourceFiles="$(TargetPath);@(PluginAsset)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>
     </Target>
 </Project>

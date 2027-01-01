@@ -53,10 +53,6 @@ namespace RebalancedCrests
             _tweaks.Add(new SingleSwipeNeedleStrikeTweak(Config));
 
             _tweaks.Add(new ExtraBlueSlotTweak(Config));
-            var needolinPiano = new NeedolinPianoTweak(Config);
-            _tweaks.Add(needolinPiano);
-            StartCoroutine(needolinPiano.Load(System.IO.Path.GetDirectoryName(Info.Location)));
-            gameObject.AddComponent<NeedolinWatcher>().Tweak = needolinPiano;
 
             _tweaks.Add(new DrillPogoWindupTweak(Config));
 
