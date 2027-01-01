@@ -65,19 +65,24 @@ namespace RebalancedCrests.Crests.Beast
             Debug.LogWarning($"[RebalancedCrests] No Needolin piano sound found in {pluginDir}");
         }
 
-        private static bool PlaysPiano => _instance != null && _instance._piano && _instance.IsActive;
-
         [HarmonyPatch(typeof(OverrideNeedolinLoop), nameof(OverrideNeedolinLoop.StartSyncedAudio))]
         [HarmonyPrefix]
         private static void UsePiano(AudioSource targetSource, ref AudioClip defaultClip)
         {
             var hero = HeroController.UnsafeInstance;
-            if (!PlaysPiano || !hero || !targetSource.transform.IsChildOf(hero.transform))
+            if (_instance == null || !_instance.IsActive || !hero || !targetSource.transform.IsChildOf(hero.transform))
             {
                 return;
             }
 
-            DebugLog.Tweak(_instance, $"Needolin: piano instead of {(defaultClip ? defaultClip.name : "no clip")}");
+            var clip = defaultClip ? defaultClip.name : "no clip";
+            if (!_instance._piano)
+            {
+                DebugLog.Tweak(_instance, $"Needolin plays {clip} on {targetSource.name}, no piano sound loaded");
+                return;
+            }
+
+            DebugLog.Tweak(_instance, $"Needolin: piano instead of {clip} on {targetSource.name}");
             defaultClip = _instance._piano;
         }
 
