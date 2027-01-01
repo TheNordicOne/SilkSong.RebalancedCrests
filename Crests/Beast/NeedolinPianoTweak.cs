@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
 using UnityEngine;
@@ -11,9 +9,8 @@ using UnityEngine.Networking;
 namespace RebalancedCrests.Crests.Beast
 {
     /// <summary>
-    /// Easter egg: with the Beast crest, the plain Needolin sounds like a piano. The sounds are found next to
-    /// the mod's DLL. The setting that picks one is temporary, until one sound is chosen.
-    /// The on/off setting does not say what the Easter egg is.
+    /// Easter egg: with the Beast crest, the plain Needolin sounds like a piano ("Sadness" by Kistol, CC0).
+    /// It is kept out of the README, and its setting only hints at what it does.
     /// Several FSM actions start the Needolin sound, so instead of hooking one of them, Hornet's audio source is
     /// checked every frame. Her own clip is put back as soon as the source stops, so the swap never outlives a
     /// performance. Songs that a place overrides (relic gramophone, memory songs) are left alone.
@@ -26,17 +23,9 @@ namespace RebalancedCrests.Crests.Beast
         /// </summary>
         private const string NeedolinSource = "Needolin";
 
-        private static readonly Dictionary<Sound, string> FileNames = new Dictionary<Sound, string>
-        {
-            { Sound.Sadness, "sadness.ogg" },
-            { Sound.Esther, "esther.ogg" },
-            { Sound.PianoBlues, "piano_blues.ogg" },
-            { Sound.RokZRooM, "rokzroom.ogg" },
-        };
+        private const string FileName = "sadness.ogg";
 
-        private readonly Dictionary<Sound, AudioClip> _pianos = new Dictionary<Sound, AudioClip>();
-        private readonly ConfigEntry<bool> _easterEgg;
-        private readonly ConfigEntry<Sound> _sound;
+        private AudioClip _piano;
         private HeroController _hero;
         private AudioSource _needolin;
         private AudioClip _vanillaNeedolin;
@@ -44,41 +33,24 @@ namespace RebalancedCrests.Crests.Beast
         private AudioClip _vanillaEcho;
 
         internal NeedolinPianoTweak(ConfigFile config)
-            : base(Crest.Beast)
+            : base(config, Crest.Beast, "Easter egg - Change of tune",
+                "Turn this off if Hornet should stick to her usual strings.")
         {
-            _easterEgg = config.Bind("General", "Mod - Easter egg", true, "Turn the Easter egg on or off.");
-            _sound = config.Bind("General", "Mod - Easter egg sound", Sound.Sadness, "Which sound to try.");
         }
-
-        internal enum Sound
-        {
-            Sadness,
-            Esther,
-            PianoBlues,
-            RokZRooM,
-        }
-
-        protected override bool IsOwnEnabled => _easterEgg.Value;
 
         internal IEnumerator Load(string pluginDir)
         {
-            foreach (var sound in FileNames.Keys)
+            var uri = new Uri(Path.Combine(pluginDir, FileName)).AbsoluteUri;
+            using (var request = UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS))
             {
-                var fileName = FileNames[sound];
-                var uri = new Uri(Path.Combine(pluginDir, fileName)).AbsoluteUri;
-                using (var request = UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS))
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
                 {
-                    yield return request.SendWebRequest();
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        Debug.LogWarning($"[RebalancedCrests] Could not load {fileName}: {request.error}");
-                        continue;
-                    }
-
-                    var clip = DownloadHandlerAudioClip.GetContent(request);
-                    clip.name = Path.GetFileNameWithoutExtension(fileName);
-                    _pianos[sound] = clip;
+                    Debug.LogWarning($"[RebalancedCrests] Could not load {FileName}: {request.error}");
+                    yield break;
                 }
+
+                _piano = DownloadHandlerAudioClip.GetContent(request);
             }
         }
 
@@ -89,7 +61,7 @@ namespace RebalancedCrests.Crests.Beast
         internal void Watch()
         {
             var hero = HeroController.UnsafeInstance;
-            if (!hero || _pianos.Count == 0 || Time.timeScale <= 0f)
+            if (!hero || !_piano || Time.timeScale <= 0f)
             {
                 return;
             }
@@ -110,11 +82,9 @@ namespace RebalancedCrests.Crests.Beast
             WatchEcho();
         }
 
-        private bool IsPiano(AudioClip clip) => clip && _pianos.Values.Contains(clip);
-
         private void WatchNeedolin()
         {
-            var isPiano = IsPiano(_needolin.clip);
+            var isPiano = _needolin.clip == _piano;
             if (!_needolin.isPlaying)
             {
                 if (isPiano)
@@ -132,19 +102,13 @@ namespace RebalancedCrests.Crests.Beast
                 return;
             }
 
-            if (!_needolin.clip || !IsActive || OverrideNeedolinLoop.IsOverridden
-                || !_pianos.TryGetValue(_sound.Value, out var piano) || _needolin.clip == piano)
+            if (isPiano || !_needolin.clip || !IsActive || OverrideNeedolinLoop.IsOverridden)
             {
                 return;
             }
 
-            if (!isPiano)
-            {
-                _vanillaNeedolin = _needolin.clip;
-            }
-
-            DebugLog.Tweak(this, $"{piano.name} instead of {_vanillaNeedolin.name}");
-            _needolin.clip = piano;
+            _vanillaNeedolin = _needolin.clip;
+            _needolin.clip = _piano;
             _needolin.loop = true;
             _needolin.Play();
         }
@@ -174,9 +138,9 @@ namespace RebalancedCrests.Crests.Beast
                 return;
             }
 
-            if (_needolin.isPlaying && echo.clip != _needolin.clip && IsPiano(_needolin.clip))
+            if (_needolin.isPlaying && echo.clip != _piano && _needolin.clip == _piano)
             {
-                echo.clip = _needolin.clip;
+                echo.clip = _piano;
                 echo.Play();
                 echo.timeSamples = _needolin.timeSamples;
             }
