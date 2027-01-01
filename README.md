@@ -100,7 +100,7 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | Change | Config | Vanilla |
 |---|---|---|
 | Run-slash has no windup, the forward leap before the hit is skipped | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.2083 s windup with a leap |
-| Needle Strike hits the moment you release. NoLeap: Hornet stays where she is. HitOnRelease: she still lunges forward | `Needle Strike - Leap` (default NoLeap) | leap forward, hit about 0.33 s after release |
+| Needle Strike hits from the moment you release. NoLeap: Hornet hits where she stands. HitOnRelease: she leaps as in vanilla and the leap already hits | `Needle Strike - Leap` (default NoLeap) | leap forward, hit about 0.33 s after release |
 | Down-slash (pogo) has no windup | `Down-slash - Shorter windup`, `Down-slash - Windup seconds` (default 0) | 0.1583 s windup |
 | Down-slash (pogo) launches towards the ground, at 45° like Hunter's pogo | `Down-slash - Steeper angle`, `Down-slash - Angle` (default 45) | launches straight forward, then curves down |
 | Fury (bind) lasts a flat time, taking damage does not shorten it and hits do not extend it | `Fury - Flat duration`, `Fury - Duration seconds` (default 6) | 5 s, minus 2.5 s per hit taken, plus 1, 0.5 and 0.25 s for the first healing hits |

@@ -1,3 +1,4 @@
+using System.Linq;
 using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
@@ -6,19 +7,36 @@ using UnityEngine;
 namespace RebalancedCrests.Crests.Beast
 {
     /// <summary>
-    /// Beast's Needle Strike hits from the moment the button is released.
-    /// In the Nail Arts FSM it runs "Warrior2 Antic" (until the "NeedleArt Dash" clip's trigger on frame 1), then
-    /// "Warrior2 Leap" (sets the forward and upward leap velocity, until the trigger on frame 4), then
-    /// "Warrior2 Slash" (activates the slash, until the trigger on frame 6). Vanilla hits about 0.33 s after release.
-    /// An action appended to the antic ends it at once. One appended to the leap runs after its velocity is set,
-    /// stops Hornet (NoLeap) or keeps the leap as a lunge during the slash (HitOnRelease), ends the state and jumps
-    /// the clip to frame 4. tk2d fires only triggers after the frame it jumps to, so the slash still ends on frame 6.
+    /// Changes how Beast's Needle Strike starts. In the Nail Arts FSM it runs "Warrior2 Antic" (until the
+    /// "NeedleArt Dash" clip's trigger on frame 1), then "Warrior2 Leap" (sets the forward and upward leap velocity,
+    /// until the trigger on frame 4), then "Warrior2 Slash" (activates the slash, until the trigger on frame 6).
+    /// Vanilla hits about 0.33 s after release. The slash is "Attacks/Charge Slash Warrior" (or "... Rage" in fury).
+    /// The Animators of its two blades turn their "enemy damager" colliders on for 0.133 s. Its DamageEnemies
+    /// components remember whom they hit until the slash is deactivated, so each enemy is hit once per activation.
+    /// - NoLeap: an action on the antic ends it at once. One on the leap runs after its velocity is set, stops Hornet,
+    ///   ends the state and jumps the clip to frame 4. tk2d fires only triggers after the frame it jumps to, so the
+    ///   slash still ends on frame 6.
+    /// - HitOnRelease: the leap stays as in vanilla. An action on the antic activates the slash at once (and sets
+    ///   "Current Charge Slash" so the FSM's own cleanup turns it off). <see cref="HeldSlash"/> keeps its damager
+    ///   colliders on and its sprites hidden while Hornet leaps. An action on "Warrior2 Slash" (whose own activation then
+    ///   does nothing, the slash is already active) restarts the blade Animators, so the slash is seen and swung as in
+    ///   vanilla. Enemies hit during the leap are not hit again.
     /// </summary>
     internal sealed class NeedleStrikeLeapTweak : Tweak
     {
         private const string AnticState = "Warrior2 Antic";
         private const string LeapState = "Warrior2 Leap";
+        private const string SlashState = "Warrior2 Slash";
+        private const string CurrentSlashVariable = "Current Charge Slash";
+        private const string SlashPath = "Attacks/Charge Slash Warrior";
+        private const string RageSlashPath = "Attacks/Charge Slash Warrior Rage";
         private const int StrikeFrame = 4;
+
+        /// <summary>
+        /// Nail Arts states between release and the slash. Outside them a held slash is turned off.
+        /// </summary>
+        internal static readonly string[] LeapStates =
+            { AnticState, LeapState, "In Rage Mode?", "Set Nml", "Set Rage", SlashState };
 
         internal NeedleStrikeLeapTweak(ConfigFile config)
             : base(Crest.Beast)
@@ -27,7 +45,7 @@ namespace RebalancedCrests.Crests.Beast
                 "How the Needle Strike starts. "
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
-                + "HitOnRelease: Hornet hits the moment you release and still lunges forward.");
+                + "HitOnRelease: Hornet leaps as in vanilla and hits enemies from the moment you release.");
         }
 
         internal enum LeapMode
@@ -41,48 +59,64 @@ namespace RebalancedCrests.Crests.Beast
 
         protected override bool IsOwnEnabled => Mode.Value != LeapMode.Vanilla;
 
+        private bool Is(LeapMode mode) => IsActive && Mode.Value == mode;
+
         internal override void Apply(HeroController hero)
         {
             var fsm = hero.GetFsm("Nail Arts");
-            var antic = fsm.GetState(AnticState);
-            if (!antic.HasAction<SkipAction>(_ => true))
+            foreach (var (stateName, step) in new[] { (AnticState, Step.Antic), (LeapState, Step.Leap), (SlashState, Step.Slash) })
             {
-                antic.AddAction(new SkipAction(this, false));
-            }
-
-            var leap = fsm.GetState(LeapState);
-            if (!leap.HasAction<SkipAction>(_ => true))
-            {
-                leap.AddAction(new SkipAction(this, true));
+                var state = fsm.GetState(stateName);
+                if (!state.HasAction<StepAction>(action => action.Tweak == this))
+                {
+                    state.AddAction(new StepAction(this, step));
+                }
             }
         }
 
-        private sealed class SkipAction : FsmStateAction
+        private enum Step
         {
-            private readonly NeedleStrikeLeapTweak _tweak;
-            private readonly bool _isLeap;
+            Antic,
+            Leap,
+            Slash,
+        }
 
-            internal SkipAction(NeedleStrikeLeapTweak tweak, bool isLeap)
+        private sealed class StepAction : FsmStateAction
+        {
+            private readonly Step _step;
+
+            internal StepAction(NeedleStrikeLeapTweak tweak, Step step)
             {
-                _tweak = tweak;
-                _isLeap = isLeap;
+                Tweak = tweak;
+                _step = step;
             }
+
+            internal NeedleStrikeLeapTweak Tweak { get; }
 
             public override void OnEnter()
             {
-                if (!_tweak.IsActive)
+                if (Tweak.Is(LeapMode.NoLeap))
                 {
-                    Finish();
+                    SkipLeap();
+                }
+                else if (Tweak.Is(LeapMode.HitOnRelease))
+                {
+                    HoldSlash();
+                }
+
+                Finish();
+            }
+
+            private void SkipLeap()
+            {
+                if (_step == Step.Slash)
+                {
                     return;
                 }
 
-                if (_isLeap)
+                if (_step == Step.Leap)
                 {
-                    if (_tweak.Mode.Value == LeapMode.NoLeap)
-                    {
-                        Owner.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
-                    }
-
+                    Owner.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
                     var animator = Owner.GetComponent<tk2dSpriteAnimator>();
                     if (animator.CurrentClip != null && animator.CurrentFrame < StrikeFrame
                                                      && animator.CurrentClip.frames.Length > StrikeFrame)
@@ -90,10 +124,104 @@ namespace RebalancedCrests.Crests.Beast
                         animator.PlayFromFrame(StrikeFrame);
                     }
 
-                    Core.DebugLog.Tweak(_tweak, $"Needle Strike hits on release ({_tweak.Mode.Value})");
+                    Core.DebugLog.Tweak(Tweak, "Needle Strike hits on release without the leap");
                 }
 
                 Fsm.Event(FsmEvent.Finished);
+            }
+
+            private void HoldSlash()
+            {
+                if (_step == Step.Leap)
+                {
+                    return;
+                }
+
+                var current = Fsm.Variables.GetFsmGameObject(CurrentSlashVariable);
+                if (_step == Step.Antic)
+                {
+                    var hero = Owner.GetComponent<HeroController>();
+                    var slash = Owner.transform.Find(hero.warriorState.IsInRageMode ? RageSlashPath : SlashPath);
+                    if (!slash)
+                    {
+                        return;
+                    }
+
+                    current.Value = slash.gameObject;
+                    var held = slash.GetComponent<HeldSlash>() ?? slash.gameObject.AddComponent<HeldSlash>();
+                    held.Fsm = Fsm;
+                    slash.gameObject.SetActive(true);
+                    held.Holding = true;
+                    Core.DebugLog.Tweak(Tweak, "Needle Strike hits from release, during the leap");
+                    return;
+                }
+
+                var heldSlash = current.Value ? current.Value.GetComponent<HeldSlash>() : null;
+                if (heldSlash && heldSlash.Holding)
+                {
+                    heldSlash.Release();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on
+    /// and its sprites stay hidden. <see cref="Release"/> restarts the Animators for the visible slash. If the Nail
+    /// Arts FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
+    /// </summary>
+    internal sealed class HeldSlash : MonoBehaviour
+    {
+        internal Fsm Fsm;
+        internal bool Holding;
+
+        private Collider2D[] _damagers;
+        private SpriteRenderer[] _sprites;
+
+        private void Awake()
+        {
+            _damagers = GetComponentsInChildren<DamageEnemies>(true)
+                .Select(damager => damager.GetComponent<Collider2D>())
+                .Where(collider => collider)
+                .ToArray();
+            _sprites = GetComponentsInChildren<SpriteRenderer>(true);
+        }
+
+        private void OnDisable()
+        {
+            Holding = false;
+        }
+
+        private void LateUpdate()
+        {
+            if (!Holding)
+            {
+                return;
+            }
+
+            if (Fsm == null || !NeedleStrikeLeapTweak.LeapStates.Contains(Fsm.ActiveStateName))
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+
+            foreach (var damager in _damagers)
+            {
+                damager.enabled = true;
+            }
+
+            foreach (var sprite in _sprites)
+            {
+                sprite.enabled = false;
+            }
+        }
+
+        internal void Release()
+        {
+            Holding = false;
+            foreach (var animator in GetComponentsInChildren<Animator>())
+            {
+                animator.Play(animator.GetCurrentAnimatorStateInfo(0).fullPathHash, 0, 0f);
             }
         }
     }
