@@ -10,11 +10,14 @@ namespace RebalancedCrests.Crests.Shared
     /// animation clip (complete or trigger frame) before the hitbox is enabled. An action appended to those states
     /// leaves them early. Some states are shared between crests (e.g. "Attack Antic" for Hunter, Witch and
     /// Cloakless), so the action only acts while this tweak's crest is equipped.
+    /// A windup can span several antic states in a row (Beast: "Warrior Antic" then "Warrior Leap"). The time is
+    /// counted from entering the first of them, so the setting is the whole windup.
     /// </summary>
     internal sealed class SprintSlashWindupTweak : Tweak
     {
         private readonly string[] _anticStates;
         private readonly int _strikeFrame;
+        private float _windupStart;
 
         /// <param name="vanillaSeconds">Vanilla windup, used for the description and the upper limit.</param>
         /// <param name="strikeFrame">
@@ -22,7 +25,7 @@ namespace RebalancedCrests.Crests.Shared
         /// hero animation jumps there when the windup is skipped, so the animation matches the hit. -1 if the following
         /// states play their own clip.
         /// </param>
-        /// <param name="anticStates">Sprint FSM states that hold the windup.</param>
+        /// <param name="anticStates">Sprint FSM states that hold the windup, alternatives or in a row.</param>
         internal SprintSlashWindupTweak(ConfigFile config, Crest crest, float vanillaSeconds, int strikeFrame, params string[] anticStates)
             : base(config, crest, "Run-slash - Shorter windup",
                 $"Change the windup of the Run-slash before it can hit. Vanilla: {vanillaSeconds:0.####} seconds.")
@@ -55,7 +58,7 @@ namespace RebalancedCrests.Crests.Shared
         /// </summary>
         private sealed class WindupAction : FsmStateAction
         {
-            private float _elapsed;
+            private float Elapsed => Time.time - Tweak._windupStart;
 
             internal WindupAction(SprintSlashWindupTweak tweak)
             {
@@ -72,19 +75,20 @@ namespace RebalancedCrests.Crests.Shared
                     return;
                 }
 
-                _elapsed = 0f;
+                var previous = Fsm.PreviousActiveState;
+                if (previous == null || System.Array.IndexOf(Tweak._anticStates, previous.Name) < 0)
+                {
+                    Tweak._windupStart = Time.time;
+                }
+
                 CheckWindup();
             }
 
-            public override void OnUpdate()
-            {
-                _elapsed += Time.deltaTime;
-                CheckWindup();
-            }
+            public override void OnUpdate() => CheckWindup();
 
             private void CheckWindup()
             {
-                if (_elapsed < Tweak.WindupSeconds.Value)
+                if (Elapsed < Tweak.WindupSeconds.Value)
                 {
                     return;
                 }
@@ -101,7 +105,7 @@ namespace RebalancedCrests.Crests.Shared
                     }
                 }
 
-                Core.DebugLog.Tweak(Tweak, $"Sprint slash windup ended after {_elapsed:0.000}s in state '{state}'");
+                Core.DebugLog.Tweak(Tweak, $"Sprint slash windup ended after {Elapsed:0.000}s in state '{state}'");
             }
         }
     }
