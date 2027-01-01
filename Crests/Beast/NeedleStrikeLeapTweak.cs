@@ -157,10 +157,14 @@ namespace RebalancedCrests.Crests.Beast
                 }
 
                 var heldSlash = current.Value ? current.Value.GetComponent<HeldSlash>() : null;
-                if (heldSlash && heldSlash.Holding)
+                if (!heldSlash || !heldSlash.Holding)
                 {
-                    heldSlash.Release();
+                    Core.DebugLog.Tweak(Tweak, $"Needle Strike slash not held at the slash ({(current.Value ? current.Value.name : "no slash")})");
+                    return;
                 }
+
+                var shown = heldSlash.Release();
+                Core.DebugLog.Tweak(Tweak, $"Needle Strike slash shown again ({shown} sprites)");
             }
         }
     }
@@ -177,6 +181,7 @@ namespace RebalancedCrests.Crests.Beast
 
         private Collider2D[] _damagers;
         private SpriteRenderer[] _sprites;
+        private bool[] _spriteWasOn;
 
         private void Awake()
         {
@@ -190,6 +195,7 @@ namespace RebalancedCrests.Crests.Beast
         private void OnDisable()
         {
             Holding = false;
+            _spriteWasOn = null;
         }
 
         private void LateUpdate()
@@ -210,19 +216,38 @@ namespace RebalancedCrests.Crests.Beast
                 damager.enabled = true;
             }
 
+            if (_spriteWasOn == null)
+            {
+                _spriteWasOn = _sprites.Select(sprite => sprite.enabled).ToArray();
+            }
+
             foreach (var sprite in _sprites)
             {
                 sprite.enabled = false;
             }
         }
 
-        internal void Release()
+        /// <returns>How many sprites were shown again.</returns>
+        internal int Release()
         {
             Holding = false;
+            var shown = 0;
+            for (var i = 0; _spriteWasOn != null && i < _sprites.Length; i++)
+            {
+                if (_spriteWasOn[i] && _sprites[i])
+                {
+                    _sprites[i].enabled = true;
+                    shown++;
+                }
+            }
+
+            _spriteWasOn = null;
             foreach (var animator in GetComponentsInChildren<Animator>())
             {
                 animator.Play(animator.GetCurrentAnimatorStateInfo(0).fullPathHash, 0, 0f);
             }
+
+            return shown;
         }
     }
 }
