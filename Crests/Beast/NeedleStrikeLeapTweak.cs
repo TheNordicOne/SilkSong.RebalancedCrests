@@ -41,15 +41,16 @@ namespace RebalancedCrests.Crests.Beast
         internal NeedleStrikeLeapTweak(ConfigFile config)
             : base(Crest.Beast)
         {
+            Instance = this;
             Mode = config.Bind(Crest.Name, "Needle Strike - Leap", LeapMode.NoLeap,
                 "How the Needle Strike starts. "
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
-                + "HitOnRelease: Hornet leaps as in vanilla and hits enemies from the moment you release.");
+                + "HitOnRelease: Hornet leaps as in vanilla and hits enemies from the moment you release. "
+                + "A hit during the leap stops her forward, so she does not fly into the enemy.");
             Visual = config.Bind(Crest.Name, "Needle Strike - Leap visual", LeapVisual.HeldBlade,
                 "How HitOnRelease shows that the leap hits. "
                 + "HeldBlade: the blade is held in front of Hornet during the leap, then swings as usual. "
-                + "SwingAtRelease: the swing plays when you release. "
                 + "SwingTwice: the swing plays when you release and again at the end of the leap.");
         }
 
@@ -59,6 +60,8 @@ namespace RebalancedCrests.Crests.Beast
             NoLeap,
             HitOnRelease,
         }
+
+        internal static NeedleStrikeLeapTweak Instance { get; private set; }
 
         private ConfigEntry<LeapMode> Mode { get; }
 
@@ -184,9 +187,6 @@ namespace RebalancedCrests.Crests.Beast
         /// <summary>The slash's first frame stays in front of Hornet during the leap, the swing plays at the usual moment.</summary>
         HeldBlade,
 
-        /// <summary>The swing plays at release, nothing plays at the usual moment.</summary>
-        SwingAtRelease,
-
         /// <summary>The swing plays at release and again at the usual moment.</summary>
         SwingTwice,
     }
@@ -194,8 +194,10 @@ namespace RebalancedCrests.Crests.Beast
     /// <summary>
     /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on.
     /// The activation at release plays the swing. HeldBlade freezes the blade Animators on their first frame instead.
-    /// <see cref="Release"/> (at the usual slash moment) restarts the Animators for HeldBlade and SwingTwice. If the
-    /// Nail Arts FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
+    /// <see cref="Release"/> (at the usual slash moment) restarts the Animators. When a damager hits an enemy
+    /// (DamageEnemies.DamagedEnemy) during the leap, Hornet's forward speed is held at 0 until the slash, so she does not
+    /// fly into the enemy, like the brake of Beast's unused older Needle Strike ("Warrior DmgBrake"). If the Nail Arts
+    /// FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
     /// </summary>
     internal sealed class HeldSlash : MonoBehaviour
     {
@@ -204,16 +206,43 @@ namespace RebalancedCrests.Crests.Beast
 
         private Collider2D[] _damagers;
         private Animator[] _animators;
-        private LeapVisual _visual;
         private bool _frozen;
+        private bool _braked;
+        private Rigidbody2D _body;
 
         private void Awake()
         {
-            _damagers = GetComponentsInChildren<DamageEnemies>(true)
+            var damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
+            foreach (var damager in damageEnemies)
+            {
+                damager.DamagedEnemy += Brake;
+            }
+
+            _damagers = damageEnemies
                 .Select(damager => damager.GetComponent<Collider2D>())
                 .Where(collider => collider)
                 .ToArray();
             _animators = GetComponentsInChildren<Animator>(true);
+            _body = GetComponentInParent<HeroController>().GetComponent<Rigidbody2D>();
+        }
+
+        private void Brake()
+        {
+            if (!Holding || _braked)
+            {
+                return;
+            }
+
+            _braked = true;
+            HoldStill();
+            Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, "Needle Strike leap hit, Hornet brakes");
+        }
+
+        private void HoldStill()
+        {
+            var velocity = _body.linearVelocity;
+            velocity.x = 0f;
+            _body.linearVelocity = velocity;
         }
 
         /// <summary>
@@ -221,8 +250,8 @@ namespace RebalancedCrests.Crests.Beast
         /// </summary>
         internal void Begin(LeapVisual visual)
         {
-            _visual = visual;
             Holding = true;
+            _braked = false;
             if (visual == LeapVisual.HeldBlade)
             {
                 // Just activated, the Animators start their clip at 0 s. Speed 0 keeps them on the first frame.
@@ -258,6 +287,11 @@ namespace RebalancedCrests.Crests.Beast
             {
                 damager.enabled = true;
             }
+
+            if (_braked)
+            {
+                HoldStill();
+            }
         }
 
         /// <summary>
@@ -267,10 +301,7 @@ namespace RebalancedCrests.Crests.Beast
         {
             Holding = false;
             Unfreeze();
-            if (_visual != LeapVisual.SwingAtRelease)
-            {
-                Restart();
-            }
+            Restart();
         }
 
         private void Unfreeze()
