@@ -33,8 +33,8 @@ namespace RebalancedCrests.Crests.Beast
         private AudioClip _vanillaEcho;
 
         internal NeedolinPianoTweak(ConfigFile config)
-            : base(config, Crest.Beast, "Easter egg - Unusual Needolin",
-                "Something about Hornet's Needolin sounds different. Off: the usual Needolin sound.")
+            : base(config, Crest.Beast, "Easter egg - Strange sound",
+                "Heard something unusual? Turn this off to get the usual sound back.")
         {
         }
 
