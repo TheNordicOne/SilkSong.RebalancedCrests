@@ -10,7 +10,8 @@ namespace RebalancedCrests.Crests.Shared
     /// Warns that a crest's bind mode is about to end: during its last seconds the glow around Hornet pulses, fading out
     /// and in once per 2 × 'Blink speed' seconds of the mode's time left. The glow's sprites are SpriteRenderers. Their
     /// alpha is scaled in LateUpdate, after the effect's Animator, and restored when the pulse ends. Particles are not
-    /// faded.
+    /// faded. With a sound setting (fury), the volume of the AudioSources under the glow (the fury heartbeat) follows the
+    /// same pulse. While blinking, all playing AudioSources under Hornet are logged once with their clip names.
     /// - Reaper: Silk Steal, glow HeroController.reaperModeEffect ("crest_reaper_effects(Clone)", sprites "glow",
     ///   "reaper_halo_loop", "reaper_halo_burst"), time reaperState.ReaperModeDurationLeft.
     /// - Beast: fury, glow HeroController.rageModeEffect ("crest_warrior_effects(Clone)"), time
@@ -25,7 +26,7 @@ namespace RebalancedCrests.Crests.Shared
 
         /// <param name="timeLeft">Seconds until the mode ends, or null while it is not running.</param>
         private GlowBlinkTweak(ConfigFile config, Crest crest, string mode, Func<HeroController, Component> glow,
-            Func<HeroController, float?> timeLeft)
+            Func<HeroController, float?> timeLeft, bool withSound = false)
             : base(config, crest, $"{mode} - Blink on Hornet before ending",
                 $"The glow around Hornet fades in and out during the last seconds of {mode}. "
                 + $"Vanilla: the glow stays until {mode} ends.")
@@ -38,6 +39,11 @@ namespace RebalancedCrests.Crests.Shared
             BlinkInterval = config.Bind(crest.Name, $"{mode} - Blink speed", 0.15f,
                 new ConfigDescription("Seconds the glow takes to fade out, and then in, per blink. Lower is faster.",
                     new AcceptableValueRange<float>(0.05f, 1f)));
+            if (withSound)
+            {
+                BlinkSound = config.Bind(crest.Name, $"{mode} - Blink sound", true,
+                    $"The {mode} heartbeat fades in and out together with the blinking glow.");
+            }
         }
 
         internal static GlowBlinkTweak SilkSteal(ConfigFile config) =>
@@ -46,11 +52,14 @@ namespace RebalancedCrests.Crests.Shared
 
         internal static GlowBlinkTweak Fury(ConfigFile config) =>
             new GlowBlinkTweak(config, Crest.Beast, "Fury", hero => hero.rageModeEffect,
-                hero => hero.warriorState.IsInRageMode ? hero.warriorState.RageEffectTimeLeft : (float?)null);
+                hero => hero.warriorState.IsInRageMode ? hero.warriorState.RageEffectTimeLeft : (float?)null, true);
 
         internal ConfigEntry<float> BlinkSeconds { get; }
 
         internal ConfigEntry<float> BlinkInterval { get; }
+
+        /// <summary>Null for modes without a sound setting.</summary>
+        internal ConfigEntry<bool> BlinkSound { get; }
 
         internal Component Glow(HeroController hero) => _glow(hero);
 
@@ -73,6 +82,7 @@ namespace RebalancedCrests.Crests.Shared
     internal sealed class GlowBlinkDisplay : MonoBehaviour
     {
         private readonly Dictionary<SpriteRenderer, float> _baseAlpha = new Dictionary<SpriteRenderer, float>();
+        private readonly Dictionary<AudioSource, float> _baseVolume = new Dictionary<AudioSource, float>();
         private HeroController _hero;
 
         internal GlowBlinkTweak Tweak;
@@ -96,6 +106,7 @@ namespace RebalancedCrests.Crests.Shared
             if (_baseAlpha.Count == 0)
             {
                 DebugLog.Tweak(Tweak, $"Glow blinks, {timeLeft.Value:0.00} s left");
+                LogPlayingSounds(glow);
             }
 
             // 1 at the start of each blink, MinAlpha halfway through it
@@ -113,10 +124,58 @@ namespace RebalancedCrests.Crests.Shared
                 color.a = baseAlpha * factor;
                 sprite.color = color;
             }
+
+            if (Tweak.BlinkSound == null || !Tweak.BlinkSound.Value)
+            {
+                RestoreVolume();
+                return;
+            }
+
+            foreach (var source in glow.GetComponentsInChildren<AudioSource>())
+            {
+                if (!_baseVolume.TryGetValue(source, out var baseVolume))
+                {
+                    baseVolume = source.volume;
+                    _baseVolume[source] = baseVolume;
+                }
+
+                source.volume = baseVolume * factor;
+            }
+        }
+
+        private void LogPlayingSounds(Component glow)
+        {
+            if (Tweak.BlinkSound == null)
+            {
+                return;
+            }
+
+            foreach (var source in _hero.GetComponentsInChildren<AudioSource>())
+            {
+                if (source.isPlaying && source.clip)
+                {
+                    var underGlow = source.transform.IsChildOf(glow.transform) ? " (pulses)" : "";
+                    DebugLog.Tweak(Tweak, $"Playing sound {source.clip.name} on {source.name}, loop {source.loop}{underGlow}");
+                }
+            }
+        }
+
+        private void RestoreVolume()
+        {
+            foreach (var entry in _baseVolume)
+            {
+                if (entry.Key)
+                {
+                    entry.Key.volume = entry.Value;
+                }
+            }
+
+            _baseVolume.Clear();
         }
 
         private void Restore()
         {
+            RestoreVolume();
             if (_baseAlpha.Count == 0)
             {
                 return;

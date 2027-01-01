@@ -48,7 +48,7 @@ namespace RebalancedCrests.Crests.Beast
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
                 + "StrikeTwice: Hornet swings upwards the moment you release, leaps as in vanilla and swings down at "
-                + "the end of the leap. A hit or block during the leap bounces her back, so she does not fly into the enemy.");
+                + "the end of the leap. What a hit or block during the leap does is set by 'Needle Strike - Leap hit'.");
             HitTwice = config.Bind(Crest.Name, "Needle Strike - Hit twice", true,
                 "StrikeTwice only. On: both swings can hit the same enemy, each with 'Needle Strike - Damage per hit'. "
                 + "Off: an enemy is hit once per Needle Strike, with full damage.");
@@ -57,7 +57,31 @@ namespace RebalancedCrests.Crests.Beast
                     "StrikeTwice with 'Needle Strike - Hit twice' only. Damage of each hit in percent of a vanilla "
                     + "Needle Strike, which deals 2.5 times a normal swing.",
                     new AcceptableValueRange<int>(10, 100)));
+            LeapHit = config.Bind(Crest.Name, "Needle Strike - Leap hit", LeapHitReaction.Bounce,
+                "StrikeTwice only. What a hit or block during the leap does, so Hornet does not fly into the enemy. "
+                + "Bounce: she is pushed back, see 'Needle Strike - Bounce speed' and 'Needle Strike - Bounce seconds'. "
+                + "HardStop: she stops moving forward and up and drops where she is, the second swing comes as usual. "
+                + "SwingAtOnce: the leap ends and the second swing comes right away, then she is pushed back.");
+            BounceSpeed = config.Bind(Crest.Name, "Needle Strike - Bounce speed", 3.75f,
+                new ConfigDescription("Speed of the push back. 3.75 = the push back after a normal swing hits.",
+                    new AcceptableValueRange<float>(0.5f, 20f)));
+            BounceSeconds = config.Bind(Crest.Name, "Needle Strike - Bounce seconds", 0.16f,
+                new ConfigDescription("How long the push back lasts. 0.16 = the push back after a normal swing hits.",
+                    new AcceptableValueRange<float>(0.02f, 0.5f)));
         }
+
+        internal enum LeapHitReaction
+        {
+            Bounce,
+            HardStop,
+            SwingAtOnce,
+        }
+
+        internal ConfigEntry<LeapHitReaction> LeapHit { get; }
+
+        internal ConfigEntry<float> BounceSpeed { get; }
+
+        internal ConfigEntry<float> BounceSeconds { get; }
 
         internal enum LeapMode
         {
@@ -149,12 +173,18 @@ namespace RebalancedCrests.Crests.Beast
 
             private void StrikeTwice()
             {
+                var current = Fsm.Variables.GetFsmGameObject(CurrentSlashVariable);
                 if (_step == Step.Leap)
                 {
+                    var leapSlash = current.Value ? current.Value.GetComponent<HeldSlash>() : null;
+                    if (leapSlash && leapSlash.Holding)
+                    {
+                        leapSlash.LeapStarted();
+                    }
+
                     return;
                 }
 
-                var current = Fsm.Variables.GetFsmGameObject(CurrentSlashVariable);
                 if (_step == Step.Antic)
                 {
                     var hero = Owner.GetComponent<HeroController>();
@@ -168,7 +198,7 @@ namespace RebalancedCrests.Crests.Beast
                     var held = slash.GetComponent<HeldSlash>() ?? slash.gameObject.AddComponent<HeldSlash>();
                     held.Fsm = Fsm;
                     var damageShare = Tweak.HitTwice.Value ? Tweak.DamagePercent.Value / 100f : 1f;
-                    held.Begin(damageShare);
+                    held.Begin(damageShare, Tweak.LeapHit.Value);
                     slash.gameObject.SetActive(true);
                     Core.DebugLog.Tweak(Tweak, $"Needle Strike swings on release, {damageShare:P0} damage per hit");
                     return;
@@ -191,16 +221,24 @@ namespace RebalancedCrests.Crests.Beast
     /// Keeps a StrikeTwice Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager
     /// colliders stay on. The first swing is mirrored top to bottom (slash localScale.y negated), look and hitbox, so it
     /// swings upwards. When a damager hits an enemy (DamageEnemies.DamagedEnemyGameObject) or is blocked (Tinked,
-    /// ParriedEnemy) during the leap, Hornet bounces back like the recoil of a normal swing: HeroController
-    /// RECOIL_HOR_VELOCITY (3.75) away from the enemy for RECOIL_HOR_STEPS (8) physics steps. After that she cannot move
-    /// towards it until the second swing. The velocity is set in FixedUpdate and LateUpdate, because the leap's FSM
-    /// actions set it in Update. <see cref="Release"/> (at the usual slash moment) restores the scale, restarts the blade
-    /// Animators for the second swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists).
-    /// The damage share scales each damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM
-    /// leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
+    /// ParriedEnemy) during the leap, 'Needle Strike - Leap hit' decides:
+    /// - Bounce: Hornet is pushed away from the enemy at 'Bounce speed' for 'Bounce seconds' (a normal swing's recoil is
+    ///   HeroController RECOIL_HOR_VELOCITY 3.75 for RECOIL_HOR_STEPS 8 physics steps). After that she cannot move
+    ///   towards it until the second swing.
+    /// - HardStop: forward speed 0 and no upward speed until the second swing, so she drops where she is.
+    /// - SwingAtOnce: the Nail Arts FSM is sent FINISHED, which leaves the antic or the leap. A leap that starts after
+    ///   that is ended at once (see <see cref="LeapStarted"/>), the hero clip jumps to the strike frame, and the second
+    ///   swing plays. Then the push back of Bounce follows.
+    /// The velocity is set in FixedUpdate and LateUpdate, because the leap's FSM actions set it in Update.
+    /// <see cref="Release"/> (at the usual slash moment) restores the scale, restarts the blade Animators for the second
+    /// swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists). The damage share scales each
+    /// damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM leaves the leap some other way
+    /// (e.g. Hornet is hit), the slash is turned off.
     /// </summary>
     internal sealed class HeldSlash : MonoBehaviour
     {
+        private const int StrikeFrame = 4;
+
         internal Fsm Fsm;
         internal bool Holding;
 
@@ -210,20 +248,22 @@ namespace RebalancedCrests.Crests.Beast
         private Animator[] _animators;
         private HeroController _hero;
         private Rigidbody2D _body;
+        private NeedleStrikeLeapTweak.LeapHitReaction _reaction;
         private bool _scaled;
         private bool _mirrored;
-        private bool _bounced;
-        private int _bounceStepsLeft;
-        private float _bounceDirection;
+        private bool _reacted;
+        private bool _pushing;
+        private int _pushStepsLeft;
+        private float _awayDirection;
 
         private void Awake()
         {
             _damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
             foreach (var damager in _damageEnemies)
             {
-                damager.DamagedEnemyGameObject += Bounce;
-                damager.ParriedEnemy += () => Bounce(null);
-                damager.Tinked.AddListener(() => Bounce(null));
+                damager.DamagedEnemyGameObject += React;
+                damager.ParriedEnemy += () => React(null);
+                damager.Tinked.AddListener(() => React(null));
             }
 
             _vanillaMultipliers = _damageEnemies.Select(damager => damager.nailDamageMultiplier).ToArray();
@@ -236,14 +276,18 @@ namespace RebalancedCrests.Crests.Beast
             _body = _hero.GetComponent<Rigidbody2D>();
         }
 
+        private static NeedleStrikeLeapTweak Tweak => NeedleStrikeLeapTweak.Instance;
+
         /// <summary>
         /// Starts holding. Call before the slash is activated.
         /// </summary>
-        internal void Begin(float damageShare)
+        internal void Begin(float damageShare, NeedleStrikeLeapTweak.LeapHitReaction reaction)
         {
             Holding = true;
-            _bounced = false;
-            _bounceStepsLeft = 0;
+            _reaction = reaction;
+            _reacted = false;
+            _pushing = false;
+            _pushStepsLeft = 0;
             Mirror(true);
             _scaled = !Mathf.Approximately(damageShare, 1f);
             for (var i = 0; i < _damageEnemies.Length; i++)
@@ -255,6 +299,7 @@ namespace RebalancedCrests.Crests.Beast
         private void OnDisable()
         {
             Holding = false;
+            _pushing = false;
             Mirror(false);
             if (!_scaled)
             {
@@ -282,49 +327,110 @@ namespace RebalancedCrests.Crests.Beast
         }
 
         /// <param name="enemy">The enemy hit, or null for a block (then away from where Hornet faces).</param>
-        private void Bounce(GameObject enemy)
+        private void React(GameObject enemy)
         {
-            if (!Holding || _bounced)
+            if (!Holding || _reacted)
             {
                 return;
             }
 
-            _bounced = true;
-            _bounceStepsLeft = _hero.RECOIL_HOR_STEPS;
-            _bounceDirection = enemy
+            _reacted = true;
+            _awayDirection = enemy
                 ? Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x)
                 : _hero.cState.facingRight ? -1f : 1f;
-            Push();
-            Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance,
-                $"Needle Strike leap {(enemy ? "hit" : "blocked")}, Hornet bounces {(_bounceDirection > 0 ? "right" : "left")}");
+            Core.DebugLog.Tweak(Tweak, $"Needle Strike leap {(enemy ? "hit" : "blocked")}, {_reaction}");
+            switch (_reaction)
+            {
+                case NeedleStrikeLeapTweak.LeapHitReaction.Bounce:
+                    StartPush();
+                    break;
+                case NeedleStrikeLeapTweak.LeapHitReaction.HardStop:
+                    Stop();
+                    break;
+                case NeedleStrikeLeapTweak.LeapHitReaction.SwingAtOnce:
+                    Stop();
+                    Fsm?.Event(FsmEvent.Finished);
+                    break;
+            }
         }
 
-        private void Push()
+        /// <summary>
+        /// Called when the leap state starts. After a SwingAtOnce reaction in the antic, the leap is ended at once.
+        /// </summary>
+        internal void LeapStarted()
         {
-            var velocity = _body.linearVelocity;
-            if (_bounceStepsLeft > 0)
+            if (!_reacted)
             {
-                velocity.x = _bounceDirection * _hero.RECOIL_HOR_VELOCITY;
-            }
-            else if (velocity.x * _bounceDirection < 0f)
-            {
-                velocity.x = 0f;
+                return;
             }
 
+            Stop();
+            if (_reaction != NeedleStrikeLeapTweak.LeapHitReaction.SwingAtOnce)
+            {
+                return;
+            }
+
+            var animator = _hero.GetComponent<tk2dSpriteAnimator>();
+            if (animator.CurrentClip != null && animator.CurrentFrame < StrikeFrame
+                                             && animator.CurrentClip.frames.Length > StrikeFrame)
+            {
+                animator.PlayFromFrame(StrikeFrame);
+            }
+
+            Fsm?.Event(FsmEvent.Finished);
+        }
+
+        private void StartPush()
+        {
+            _pushing = true;
+            _pushStepsLeft = Mathf.Max(1, Mathf.RoundToInt(Tweak.BounceSeconds.Value / Time.fixedDeltaTime));
+            Move();
+        }
+
+        private void Stop()
+        {
+            var velocity = _body.linearVelocity;
+            velocity.x = 0f;
+            velocity.y = Mathf.Min(velocity.y, 0f);
             _body.linearVelocity = velocity;
+        }
+
+        /// <summary>
+        /// Applies the reaction to Hornet's velocity for this frame.
+        /// </summary>
+        private void Move()
+        {
+            if (_pushing)
+            {
+                var velocity = _body.linearVelocity;
+                if (_pushStepsLeft > 0)
+                {
+                    velocity.x = _awayDirection * Tweak.BounceSpeed.Value;
+                }
+                else if (velocity.x * _awayDirection < 0f)
+                {
+                    velocity.x = 0f;
+                }
+
+                _body.linearVelocity = velocity;
+            }
+            else if (_reacted && Holding)
+            {
+                Stop();
+            }
         }
 
         private void FixedUpdate()
         {
-            if (!Holding || !_bounced)
+            if (!_reacted || (!Holding && !_pushing))
             {
                 return;
             }
 
-            Push();
-            if (_bounceStepsLeft > 0)
+            Move();
+            if (_pushing && _pushStepsLeft > 0 && --_pushStepsLeft == 0 && !Holding)
             {
-                _bounceStepsLeft--;
+                _pushing = false;
             }
         }
 
@@ -332,6 +438,11 @@ namespace RebalancedCrests.Crests.Beast
         {
             if (!Holding)
             {
+                if (_pushing && _pushStepsLeft > 0)
+                {
+                    Move();
+                }
+
                 return;
             }
 
@@ -346,20 +457,29 @@ namespace RebalancedCrests.Crests.Beast
                 damager.enabled = true;
             }
 
-            if (_bounced)
+            if (_reacted)
             {
-                Push();
+                Move();
             }
         }
 
         /// <summary>
-        /// Ends holding at the usual slash moment and swings again.
+        /// Ends holding at the usual slash moment (or at once after SwingAtOnce) and swings again.
         /// </summary>
         /// <param name="hitAgain">Lets enemies hit by the first swing be hit by the second.</param>
         internal void Release(bool hitAgain)
         {
             Holding = false;
             Mirror(false);
+            if (_reacted && _reaction == NeedleStrikeLeapTweak.LeapHitReaction.SwingAtOnce)
+            {
+                StartPush();
+            }
+            else if (!_pushing || _pushStepsLeft == 0)
+            {
+                _pushing = false;
+            }
+
             if (hitAgain)
             {
                 foreach (var damager in _damageEnemies)
