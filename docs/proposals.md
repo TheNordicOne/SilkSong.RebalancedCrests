@@ -50,12 +50,12 @@ Status: done, planned (tuning of existing mechanics), deferred (new feature, don
 
 | Proposal | Status |
 |---|---|
-| Sprint slash without startup delay | planned |
-| Needle strike without the forward leap, or hitting from the moment the button is released (both, as one choice) | planned |
+| Sprint slash without startup delay | done |
+| Needle strike without the forward leap, or hitting from the moment the button is released (both, as one choice) | done |
 | Pogo without windup | already done by Team Cherry (Holland's update in the video) |
-| Pogo points more towards the ground (first try: Hunter's pogo angle) | planned |
-| Bind: killing an enemy in fury mode heals all masks still allowed, never over the cap | planned |
-| Bind: needle strike heals 2 masks instead of 1 (configurable) | planned |
-| Bind: the glow around Hornet fades in and out in the last seconds of fury mode | planned |
-| Bind: fury mode lasts a flat 6 s, damage does not shorten it, hits do not extend it | planned |
+| Pogo points more towards the ground (first try: Hunter's pogo angle) | done |
+| Bind: killing an enemy in fury mode heals all masks still allowed, never over the cap | done |
+| Bind: needle strike heals 2 masks instead of 1 (configurable) | done |
+| Bind: the glow around Hornet fades in and out in the last seconds of fury mode | done |
+| Bind: fury mode lasts a flat 6 s, damage does not shorten it, hits do not extend it | done |
 | One blue tool slot, added or replacing a yellow one | done |

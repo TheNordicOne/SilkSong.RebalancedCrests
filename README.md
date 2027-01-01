@@ -12,7 +12,7 @@ It implements all the proposed changes as best as possible, while keeping everyt
 - **Hunter:** faster pogo and run-slash, no Needle Strike pushback, upgraded crest keeps some focus when hit
 - **Reaper:** up-slash in front, faster run-slash, bigger Needle Strike, instant pogo, better Silk Steal, new Harvest Bind, second silk skill slot
 - **Wanderer:** faster run-slash, and two reworks to pick from: Critical Strike harp with a single-swipe Needle Strike, or a harp that turns the multi-hit Needle Strike into a critical swipe
-- **Beast:** Run-slash without windup, Needle Strike without the leap, a steeper pogo, a blue tool slot
+- **Beast:** Run-slash without windup, Needle Strike without the leap, a steeper pogo, a simpler and more forgiving fury mode, a blue tool slot
 - **Architect:** optional faster pogo (off by default)
 
 All settings are in the game's menu under **Options → Mods → Rebalanced Crests** (from the main menu or the pause menu), with one page per crest and move. Select a setting and press R / Backspace (controller: X / Square) to reset it, or use "Reset to default" at the bottom of a page of settings to reset that page. Under General, the preset `Default` sets everything to the recommended values. Changing any setting switches to `Custom`, and switching back to `Custom` restores your own values. With a BepInEx configuration manager installed, F1 opens the same settings.
@@ -102,6 +102,10 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | Run-slash has no windup, the forward leap before the hit is skipped | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.2083 s windup with a leap |
 | Needle Strike hits the moment you release. NoLeap: Hornet stays where she is. HitOnRelease: she still lunges forward | `Needle Strike - Leap` (default NoLeap) | leap forward, hit about 0.33 s after release |
 | Down-slash (pogo) launches towards the ground, at 45° like Hunter's pogo | `Down-slash - Steeper angle`, `Down-slash - Angle` (default 45) | launches straight forward, then curves down |
+| Fury (bind) lasts a flat time, taking damage does not shorten it and hits do not extend it | `Fury - Flat duration`, `Fury - Duration seconds` (default 6) | 5 s, minus 2.5 s per hit taken, plus 1, 0.5 and 0.25 s for the first healing hits |
+| Killing an enemy during fury heals all masks fury still allows (never more than its limit of 3) | `Fury - Kill heals the rest` | 1 mask per hit |
+| A Needle Strike hit during fury heals more masks | `Fury - Needle Strike heals more`, `Fury - Needle Strike masks` (default 2) | 1 mask |
+| The glow around Hornet fades in and out in the last seconds of fury | `Fury - End warning`, `Fury - End warning seconds` (default 1.5) | no warning |
 | Blue tool slot: replaces the left yellow slot (still has to be unlocked), or a new unlocked slot above the Up tool slot | `Tool slots - Extra blue slot`, `Tool slots - Extra blue slot placement` (default ReplaceYellowSlot) | no blue slot |
 
 ## Requirements

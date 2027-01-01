@@ -55,6 +55,12 @@ namespace RebalancedCrests
             _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Beast, 0.2083f, -1, "Warrior Antic", "Warrior Leap"));
             _tweaks.Add(new NeedleStrikeLeapTweak(Config));
             _tweaks.Add(new PogoAngleTweak(Config));
+            _tweaks.Add(new FuryDurationTweak(Config));
+            _tweaks.Add(new FuryKillHealTweak(Config));
+            _tweaks.Add(new FuryNeedleStrikeHealTweak(Config));
+            var furyEndWarning = new FuryEndWarningTweak(Config);
+            _tweaks.Add(furyEndWarning);
+            gameObject.AddComponent<FuryEndWarningPulse>().Tweak = furyEndWarning;
             _tweaks.Add(new ExtraBlueSlotTweak(Config));
 
             _tweaks.Add(new DrillPogoWindupTweak(Config));
