@@ -101,11 +101,12 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 |---|---|---|
 | Run-slash has no windup, the forward leap before the hit is skipped | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.2083 s windup with a leap |
 | Needle Strike hits the moment you release. NoLeap: Hornet stays where she is. HitOnRelease: she still lunges forward | `Needle Strike - Leap` (default NoLeap) | leap forward, hit about 0.33 s after release |
+| Down-slash (pogo) has no windup | `Down-slash - Shorter windup`, `Down-slash - Windup seconds` (default 0) | 0.1583 s windup |
 | Down-slash (pogo) launches towards the ground, at 45° like Hunter's pogo | `Down-slash - Steeper angle`, `Down-slash - Angle` (default 45) | launches straight forward, then curves down |
 | Fury (bind) lasts a flat time, taking damage does not shorten it and hits do not extend it | `Fury - Flat duration`, `Fury - Duration seconds` (default 6) | 5 s, minus 2.5 s per hit taken, plus 1, 0.5 and 0.25 s for the first healing hits |
 | Killing an enemy during fury heals all masks fury still allows (never more than its limit of 3) | `Fury - Kill heals the rest` | 1 mask per hit |
 | A Needle Strike hit during fury heals more masks | `Fury - Needle Strike heals more`, `Fury - Needle Strike masks` (default 2) | 1 mask |
-| The glow around Hornet fades in and out in the last seconds of fury | `Fury - End warning`, `Fury - End warning seconds` (default 1.5) | no warning |
+| The glow around Hornet fades in and out during the last seconds of fury, like Reaper's Silk Steal | `Fury - Blink on Hornet before ending`, `Fury - Blink seconds` (default 3), `Fury - Blink speed` (default 0.15) | the glow stays until fury ends |
 | Blue tool slot: replaces the left yellow slot (still has to be unlocked), or a new unlocked slot above the Up tool slot | `Tool slots - Extra blue slot`, `Tool slots - Extra blue slot placement` (default ReplaceYellowSlot) | no blue slot |
 
 ## Requirements

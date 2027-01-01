@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using RebalancedCrests.Core;
+using UnityEngine;
+
+namespace RebalancedCrests.Crests.Shared
+{
+    /// <summary>
+    /// Warns that a crest's bind mode is about to end: during its last seconds the glow around Hornet pulses, fading out
+    /// and in once per 2 × 'Blink speed' seconds of the mode's time left. The glow's sprites are SpriteRenderers. Their
+    /// alpha is scaled in LateUpdate, after the effect's Animator, and restored when the pulse ends. Particles are not
+    /// faded.
+    /// - Reaper: Silk Steal, glow HeroController.reaperModeEffect ("crest_reaper_effects(Clone)", sprites "glow",
+    ///   "reaper_halo_loop", "reaper_halo_burst"), time reaperState.ReaperModeDurationLeft.
+    /// - Beast: fury, glow HeroController.rageModeEffect ("crest_warrior_effects(Clone)"), time
+    ///   warriorState.RageEffectTimeLeft.
+    /// </summary>
+    internal sealed class GlowBlinkTweak : Tweak
+    {
+        internal const float MinAlpha = 0.1f;
+
+        private readonly Func<HeroController, Component> _glow;
+        private readonly Func<HeroController, float?> _timeLeft;
+
+        /// <param name="timeLeft">Seconds until the mode ends, or null while it is not running.</param>
+        private GlowBlinkTweak(ConfigFile config, Crest crest, string mode, Func<HeroController, Component> glow,
+            Func<HeroController, float?> timeLeft)
+            : base(config, crest, $"{mode} - Blink on Hornet before ending",
+                $"The glow around Hornet fades in and out during the last seconds of {mode}. "
+                + $"Vanilla: the glow stays until {mode} ends.")
+        {
+            _glow = glow;
+            _timeLeft = timeLeft;
+            BlinkSeconds = config.Bind(crest.Name, $"{mode} - Blink seconds", 3f,
+                new ConfigDescription($"How many seconds before {mode} ends the glow starts blinking.",
+                    new AcceptableValueRange<float>(0.5f, 10f)));
+            BlinkInterval = config.Bind(crest.Name, $"{mode} - Blink speed", 0.15f,
+                new ConfigDescription("Seconds the glow takes to fade out, and then in, per blink. Lower is faster.",
+                    new AcceptableValueRange<float>(0.05f, 1f)));
+        }
+
+        internal static GlowBlinkTweak SilkSteal(ConfigFile config) =>
+            new GlowBlinkTweak(config, Crest.Reaper, "Silk Steal", hero => hero.reaperModeEffect,
+                hero => hero.reaperState.IsInReaperMode ? hero.reaperState.ReaperModeDurationLeft : (float?)null);
+
+        internal static GlowBlinkTweak Fury(ConfigFile config) =>
+            new GlowBlinkTweak(config, Crest.Beast, "Fury", hero => hero.rageModeEffect,
+                hero => hero.warriorState.IsInRageMode ? hero.warriorState.RageEffectTimeLeft : (float?)null);
+
+        internal ConfigEntry<float> BlinkSeconds { get; }
+
+        internal ConfigEntry<float> BlinkInterval { get; }
+
+        internal Component Glow(HeroController hero) => _glow(hero);
+
+        internal float? TimeLeft(HeroController hero) => _timeLeft(hero);
+
+        internal override void Apply(HeroController hero)
+        {
+            foreach (var display in hero.GetComponents<GlowBlinkDisplay>())
+            {
+                if (display.Tweak == this)
+                {
+                    return;
+                }
+            }
+
+            hero.gameObject.AddComponent<GlowBlinkDisplay>().Tweak = this;
+        }
+    }
+
+    internal sealed class GlowBlinkDisplay : MonoBehaviour
+    {
+        private readonly Dictionary<SpriteRenderer, float> _baseAlpha = new Dictionary<SpriteRenderer, float>();
+        private HeroController _hero;
+
+        internal GlowBlinkTweak Tweak;
+
+        private void Awake()
+        {
+            _hero = GetComponent<HeroController>();
+        }
+
+        private void LateUpdate()
+        {
+            var glow = Tweak?.Glow(_hero);
+            var timeLeft = Tweak?.TimeLeft(_hero);
+            if (Tweak == null || !Tweak.IsActive || !glow || !timeLeft.HasValue
+                || timeLeft.Value > Tweak.BlinkSeconds.Value)
+            {
+                Restore();
+                return;
+            }
+
+            if (_baseAlpha.Count == 0)
+            {
+                DebugLog.Tweak(Tweak, $"Glow blinks, {timeLeft.Value:0.00} s left");
+            }
+
+            // 1 at the start of each blink, MinAlpha halfway through it
+            var phase = timeLeft.Value / Tweak.BlinkInterval.Value * Mathf.PI;
+            var factor = Mathf.Lerp(GlowBlinkTweak.MinAlpha, 1f, 0.5f + 0.5f * Mathf.Cos(phase));
+            foreach (var sprite in glow.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!_baseAlpha.TryGetValue(sprite, out var baseAlpha))
+                {
+                    baseAlpha = sprite.color.a;
+                    _baseAlpha[sprite] = baseAlpha;
+                }
+
+                var color = sprite.color;
+                color.a = baseAlpha * factor;
+                sprite.color = color;
+            }
+        }
+
+        private void Restore()
+        {
+            if (_baseAlpha.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var entry in _baseAlpha)
+            {
+                if (entry.Key)
+                {
+                    var color = entry.Key.color;
+                    color.a = entry.Value;
+                    entry.Key.color = color;
+                }
+            }
+
+            _baseAlpha.Clear();
+        }
+    }
+}

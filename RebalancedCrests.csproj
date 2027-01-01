@@ -19,7 +19,10 @@
         <Compile Remove="Tests/**"/>
         <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
     </ItemGroup>
+    <ItemGroup>
+        <PluginAsset Include="Sounds/*.ogg"/>
+    </ItemGroup>
     <Target Name="DeployToGame" AfterTargets="Build" Condition="Exists('$(SilksongFolder)')">
-        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>
+        <Copy SourceFiles="$(TargetPath);@(PluginAsset)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>
     </Target>
 </Project>

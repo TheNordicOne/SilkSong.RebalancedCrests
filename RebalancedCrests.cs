@@ -32,35 +32,34 @@ namespace RebalancedCrests
             }
 
             _tweaks.Add(new PogoWindupTweak(Config));
-            _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Hunter, 0.1667f, -1, "Attack Antic"));
+            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Hunter, 0.1667f, -1, false, "Attack Antic"));
             _tweaks.Add(new NeedleStrikePushbackTweak(Config));
             _tweaks.Add(new FocusLossTweak(Config));
 
             _tweaks.Add(new UpSlashInFrontTweak(Config));
-            _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Reaper, 0.125f, -1, "Reaper Antic"));
+            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Reaper, 0.125f, -1, false, "Reaper Antic"));
             _tweaks.Add(new NeedleStrikeRangeTweak(Config));
             _tweaks.Add(new DownSlashTweak(Config));
             _tweaks.Add(new FixedSilkBundlesTweak(Config));
             _tweaks.Add(new NeedleStrikeSilkBundlesTweak(Config));
             _tweaks.Add(new BindEffectDurationTweak(Config));
             _tweaks.Add(new SilkStealDurationTweak(Config));
-            _tweaks.Add(new SilkStealTimerTweak(Config));
+            _tweaks.Add(GlowBlinkTweak.SilkSteal(Config));
             _tweaks.Add(new HarvestBindTweak(Config));
             _tweaks.Add(new UpSkillSlotTweak(Config));
 
-            _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Wanderer, 0.1111f, 2, "Wanderer Nml", "Wanderer Alt"));
+            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Wanderer, 0.1111f, 2, false, "Wanderer Nml", "Wanderer Alt"));
             _tweaks.Add(new CriticalStrikeTweak(Config));
             _tweaks.Add(new SingleSwipeNeedleStrikeTweak(Config));
 
-            _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Beast, 0.2083f, -1, "Warrior Antic", "Warrior Leap"));
+            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Beast, 0.2083f, -1, true, "Warrior Antic", "Warrior Leap"));
+            _tweaks.Add(FsmWindupTweak.DownSlash(Config, Crest.Beast, 0.1583f, "SpinBall Antic", "Spinball Launch Start"));
             _tweaks.Add(new NeedleStrikeLeapTweak(Config));
             _tweaks.Add(new PogoAngleTweak(Config));
             _tweaks.Add(new FuryDurationTweak(Config));
             _tweaks.Add(new FuryKillHealTweak(Config));
             _tweaks.Add(new FuryNeedleStrikeHealTweak(Config));
-            var furyEndWarning = new FuryEndWarningTweak(Config);
-            _tweaks.Add(furyEndWarning);
-            gameObject.AddComponent<FuryEndWarningPulse>().Tweak = furyEndWarning;
+            _tweaks.Add(GlowBlinkTweak.Fury(Config));
             _tweaks.Add(new ExtraBlueSlotTweak(Config));
 
             _tweaks.Add(new DrillPogoWindupTweak(Config));
