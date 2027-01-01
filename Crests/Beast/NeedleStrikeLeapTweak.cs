@@ -13,14 +13,15 @@ namespace RebalancedCrests.Crests.Beast
     /// Vanilla hits about 0.33 s after release. The slash is "Attacks/Charge Slash Warrior" (or "... Rage" in fury).
     /// The Animators of its two blades turn their "enemy damager" colliders on for 0.133 s. Its DamageEnemies
     /// components remember whom they hit until the slash is deactivated, so each enemy is hit once per activation.
+    /// Their nailDamageMultiplier is 2.5 (3 in fury), a Beast nail slash has 1.
     /// - NoLeap: an action on the antic ends it at once. One on the leap runs after its velocity is set, stops Hornet,
     ///   ends the state and jumps the clip to frame 4. tk2d fires only triggers after the frame it jumps to, so the
     ///   slash still ends on frame 6.
-    /// - HitOnRelease: the leap stays as in vanilla. An action on the antic activates the slash at once (and sets
-    ///   "Current Charge Slash" so the FSM's own cleanup turns it off). <see cref="HeldSlash"/> keeps its damager
-    ///   colliders on while Hornet leaps and shows the leap as 'Needle Strike - Leap visual' says. An action on
-    ///   "Warrior2 Slash" (whose own activation then does nothing, the slash is already active) ends the hold. Enemies
-    ///   hit during the leap are not hit again.
+    /// - StrikeTwice: the leap stays as in vanilla. An action on the antic activates the slash at once, which swings
+    ///   it (and sets "Current Charge Slash" so the FSM's own cleanup turns it off). <see cref="HeldSlash"/> keeps its
+    ///   damager colliders on while Hornet leaps. An action on "Warrior2 Slash" (whose own activation then does
+    ///   nothing, the slash is already active) swings it again. With 'Needle Strike - Hit twice' the damagers forget
+    ///   whom they hit before the second swing and each hit deals 'Needle Strike - Damage per hit' percent.
     /// </summary>
     internal sealed class NeedleStrikeLeapTweak : Tweak
     {
@@ -46,26 +47,32 @@ namespace RebalancedCrests.Crests.Beast
                 "How the Needle Strike starts. "
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
-                + "HitOnRelease: Hornet leaps as in vanilla and hits enemies from the moment you release. "
-                + "A hit during the leap stops her forward, so she does not fly into the enemy.");
-            Visual = config.Bind(Crest.Name, "Needle Strike - Leap visual", LeapVisual.HeldBlade,
-                "How HitOnRelease shows that the leap hits. "
-                + "HeldBlade: the blade is held in front of Hornet during the leap, then swings as usual. "
-                + "SwingTwice: the swing plays when you release and again at the end of the leap.");
+                + "StrikeTwice: Hornet swings the moment you release, leaps as in vanilla and swings again at the "
+                + "end of the leap. A hit during the leap stops her forward, so she does not fly into the enemy.");
+            HitTwice = config.Bind(Crest.Name, "Needle Strike - Hit twice", true,
+                "StrikeTwice only. On: both swings can hit the same enemy, each with 'Needle Strike - Damage per hit'. "
+                + "Off: an enemy is hit once per Needle Strike, with full damage.");
+            DamagePercent = config.Bind(Crest.Name, "Needle Strike - Damage per hit", 75,
+                new ConfigDescription(
+                    "StrikeTwice with 'Needle Strike - Hit twice' only. Damage of each hit in percent of a vanilla "
+                    + "Needle Strike, which deals 2.5 times a normal swing.",
+                    new AcceptableValueRange<int>(10, 100)));
         }
 
         internal enum LeapMode
         {
             Vanilla,
             NoLeap,
-            HitOnRelease,
+            StrikeTwice,
         }
 
         internal static NeedleStrikeLeapTweak Instance { get; private set; }
 
         private ConfigEntry<LeapMode> Mode { get; }
 
-        private ConfigEntry<LeapVisual> Visual { get; }
+        internal ConfigEntry<bool> HitTwice { get; }
+
+        internal ConfigEntry<int> DamagePercent { get; }
 
         protected override bool IsOwnEnabled => Mode.Value != LeapMode.Vanilla;
 
@@ -109,9 +116,9 @@ namespace RebalancedCrests.Crests.Beast
                 {
                     SkipLeap();
                 }
-                else if (Tweak.Is(LeapMode.HitOnRelease))
+                else if (Tweak.Is(LeapMode.StrikeTwice))
                 {
-                    HoldSlash();
+                    StrikeTwice();
                 }
 
                 Finish();
@@ -140,7 +147,7 @@ namespace RebalancedCrests.Crests.Beast
                 Fsm.Event(FsmEvent.Finished);
             }
 
-            private void HoldSlash()
+            private void StrikeTwice()
             {
                 if (_step == Step.Leap)
                 {
@@ -160,9 +167,10 @@ namespace RebalancedCrests.Crests.Beast
                     current.Value = slash.gameObject;
                     var held = slash.GetComponent<HeldSlash>() ?? slash.gameObject.AddComponent<HeldSlash>();
                     held.Fsm = Fsm;
+                    var damageShare = Tweak.HitTwice.Value ? Tweak.DamagePercent.Value / 100f : 1f;
+                    held.Begin(damageShare);
                     slash.gameObject.SetActive(true);
-                    held.Begin(Tweak.Visual.Value);
-                    Core.DebugLog.Tweak(Tweak, $"Needle Strike hits from release, during the leap ({Tweak.Visual.Value})");
+                    Core.DebugLog.Tweak(Tweak, $"Needle Strike swings on release, {damageShare:P0} damage per hit");
                     return;
                 }
 
@@ -173,57 +181,78 @@ namespace RebalancedCrests.Crests.Beast
                     return;
                 }
 
-                heldSlash.Release();
-                Core.DebugLog.Tweak(Tweak, "Needle Strike leap ends, slash as usual");
+                heldSlash.Release(Tweak.HitTwice.Value);
+                Core.DebugLog.Tweak(Tweak, $"Needle Strike swings again{(Tweak.HitTwice.Value ? ", enemies can be hit again" : "")}");
             }
         }
     }
 
     /// <summary>
-    /// How a HitOnRelease Needle Strike shows that its leap hits.
-    /// </summary>
-    internal enum LeapVisual
-    {
-        /// <summary>The slash's first frame stays in front of Hornet during the leap, the swing plays at the usual moment.</summary>
-        HeldBlade,
-
-        /// <summary>The swing plays at release and again at the usual moment.</summary>
-        SwingTwice,
-    }
-
-    /// <summary>
-    /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on.
-    /// The activation at release plays the swing. HeldBlade freezes the blade Animators on their first frame instead.
-    /// <see cref="Release"/> (at the usual slash moment) restarts the Animators. When a damager hits an enemy
-    /// (DamageEnemies.DamagedEnemy) during the leap, Hornet's forward speed is held at 0 until the slash, so she does not
-    /// fly into the enemy, like the brake of Beast's unused older Needle Strike ("Warrior DmgBrake"). If the Nail Arts
-    /// FSM leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
+    /// Keeps a StrikeTwice Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager
+    /// colliders stay on. When a damager hits an enemy (DamageEnemies.DamagedEnemy) during the leap, Hornet's forward
+    /// speed is held at 0 until the second swing, so she does not fly into the enemy, like the brake of Beast's unused
+    /// older Needle Strike ("Warrior DmgBrake"). <see cref="Release"/> (at the usual slash moment) restarts the blade
+    /// Animators for the second swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists).
+    /// The damage share scales each damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM
+    /// leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
     /// </summary>
     internal sealed class HeldSlash : MonoBehaviour
     {
         internal Fsm Fsm;
         internal bool Holding;
 
+        private DamageEnemies[] _damageEnemies;
+        private float[] _vanillaMultipliers;
         private Collider2D[] _damagers;
         private Animator[] _animators;
-        private bool _frozen;
-        private bool _braked;
         private Rigidbody2D _body;
+        private bool _braked;
+        private bool _scaled;
 
         private void Awake()
         {
-            var damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
-            foreach (var damager in damageEnemies)
+            _damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
+            foreach (var damager in _damageEnemies)
             {
                 damager.DamagedEnemy += Brake;
             }
 
-            _damagers = damageEnemies
+            _vanillaMultipliers = _damageEnemies.Select(damager => damager.nailDamageMultiplier).ToArray();
+            _damagers = _damageEnemies
                 .Select(damager => damager.GetComponent<Collider2D>())
                 .Where(collider => collider)
                 .ToArray();
             _animators = GetComponentsInChildren<Animator>(true);
             _body = GetComponentInParent<HeroController>().GetComponent<Rigidbody2D>();
+        }
+
+        /// <summary>
+        /// Starts holding. Call before the slash is activated.
+        /// </summary>
+        internal void Begin(float damageShare)
+        {
+            Holding = true;
+            _braked = false;
+            _scaled = !Mathf.Approximately(damageShare, 1f);
+            for (var i = 0; i < _damageEnemies.Length; i++)
+            {
+                _damageEnemies[i].nailDamageMultiplier = _vanillaMultipliers[i] * damageShare;
+            }
+        }
+
+        private void OnDisable()
+        {
+            Holding = false;
+            if (!_scaled)
+            {
+                return;
+            }
+
+            _scaled = false;
+            for (var i = 0; i < _damageEnemies.Length; i++)
+            {
+                _damageEnemies[i].nailDamageMultiplier = _vanillaMultipliers[i];
+            }
         }
 
         private void Brake()
@@ -243,31 +272,6 @@ namespace RebalancedCrests.Crests.Beast
             var velocity = _body.linearVelocity;
             velocity.x = 0f;
             _body.linearVelocity = velocity;
-        }
-
-        /// <summary>
-        /// Starts holding. Call after the slash is activated.
-        /// </summary>
-        internal void Begin(LeapVisual visual)
-        {
-            Holding = true;
-            _braked = false;
-            if (visual == LeapVisual.HeldBlade)
-            {
-                // Just activated, the Animators start their clip at 0 s. Speed 0 keeps them on the first frame.
-                foreach (var animator in _animators)
-                {
-                    animator.speed = 0f;
-                }
-
-                _frozen = true;
-            }
-        }
-
-        private void OnDisable()
-        {
-            Holding = false;
-            Unfreeze();
         }
 
         private void LateUpdate()
@@ -295,31 +299,20 @@ namespace RebalancedCrests.Crests.Beast
         }
 
         /// <summary>
-        /// Ends holding at the usual slash moment and plays the swing there if the visual has one.
+        /// Ends holding at the usual slash moment and swings again.
         /// </summary>
-        internal void Release()
+        /// <param name="hitAgain">Lets enemies hit by the first swing be hit by the second.</param>
+        internal void Release(bool hitAgain)
         {
             Holding = false;
-            Unfreeze();
-            Restart();
-        }
-
-        private void Unfreeze()
-        {
-            if (!_frozen)
+            if (hitAgain)
             {
-                return;
+                foreach (var damager in _damageEnemies)
+                {
+                    damager.ClearLists();
+                }
             }
 
-            _frozen = false;
-            foreach (var animator in _animators)
-            {
-                animator.speed = 1f;
-            }
-        }
-
-        private void Restart()
-        {
             foreach (var animator in _animators)
             {
                 if (animator.isActiveAndEnabled)

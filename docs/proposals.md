@@ -51,7 +51,7 @@ Status: done, planned (tuning of existing mechanics), deferred (new feature, don
 | Proposal | Status |
 |---|---|
 | Sprint slash without startup delay | built, not tested in game |
-| Needle strike without the forward leap, or hitting from the moment the button is released (both, as one choice) | built, not tested in game |
+| Needle strike without the forward leap, or hitting from the moment the button is released (both, as one choice). The second is StrikeTwice: a swing on release and one at the end of the leap, each able to hit for 75 % (configurable) | built, not tested in game |
 | Pogo without windup | Team Cherry shortened it (Holland's update in the video), the mod removes the rest (about 0.16 s): built, not tested in game |
 | Pogo points more towards the ground (first try: Hunter's pogo angle) | built, not tested in game |
 | Bind: killing an enemy in fury mode heals all masks still allowed, never over the cap | built, not tested in game |
