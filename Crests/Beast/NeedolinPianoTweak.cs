@@ -10,9 +10,9 @@ namespace RebalancedCrests.Crests.Beast
 {
     /// <summary>
     /// With the Beast crest, the Needolin plays a piano loop (needolin_piano.ogg or .wav next to the mod's DLL).
-    /// Every Needolin loop starts through OverrideNeedolinLoop.StartSyncedAudio(source, defaultClip). A prefix
-    /// replaces defaultClip when the source belongs to the hero. Songs that a place overrides (relic gramophone,
-    /// memory songs) come from OverrideNeedolinLoop itself and are left as they are.
+    /// The Needolin sound is started by several FSM actions, so instead of hooking one of them a watcher checks
+    /// Hornet's audio sources each frame and swaps a playing Needolin clip for the piano. Songs that a place
+    /// overrides (relic gramophone, memory songs) run while OverrideNeedolinLoop.IsOverridden and are left as they are.
     /// The Musician charm echo (HeroPerformanceRegion.amplifyAudioSource) plays its own copy of the melody, synced
     /// by timeSamples. A SetIsPerforming prefix gives it the piano clip while the Needolin plays it.
     /// </summary>
@@ -25,6 +25,9 @@ namespace RebalancedCrests.Crests.Beast
 
         private AudioClip _piano;
         private AudioClip _vanillaAmplify;
+        private AudioClip _lastLogged;
+        private HeroController _hero;
+        private AudioSource[] _sources = new AudioSource[0];
 
         internal NeedolinPianoTweak(ConfigFile config)
             : base(config, Crest.Beast, "Needolin - Piano sound",
@@ -65,25 +68,49 @@ namespace RebalancedCrests.Crests.Beast
             Debug.LogWarning($"[RebalancedCrests] No Needolin piano sound found in {pluginDir}");
         }
 
-        [HarmonyPatch(typeof(OverrideNeedolinLoop), nameof(OverrideNeedolinLoop.StartSyncedAudio))]
-        [HarmonyPrefix]
-        private static void UsePiano(AudioSource targetSource, ref AudioClip defaultClip)
+        private static bool IsNeedolin(string name) =>
+            name.IndexOf("needolin", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>
+        /// Called every frame by <see cref="NeedolinWatcher"/>. Finds Hornet's sources that start a clip named like
+        /// a Needolin sound, logs it and swaps in the piano, keeping the playback position.
+        /// </summary>
+        internal void Watch()
         {
             var hero = HeroController.UnsafeInstance;
-            if (_instance == null || !_instance.IsActive || !hero || !targetSource.transform.IsChildOf(hero.transform))
+            if (!hero || !IsActive || OverrideNeedolinLoop.IsOverridden)
             {
                 return;
             }
 
-            var clip = defaultClip ? defaultClip.name : "no clip";
-            if (!_instance._piano)
+            if (_hero != hero)
             {
-                DebugLog.Tweak(_instance, $"Needolin plays {clip} on {targetSource.name}, no piano sound loaded");
-                return;
+                _hero = hero;
+                _sources = hero.GetComponentsInChildren<AudioSource>(true);
             }
 
-            DebugLog.Tweak(_instance, $"Needolin: piano instead of {clip} on {targetSource.name}");
-            defaultClip = _instance._piano;
+            foreach (var source in _sources)
+            {
+                var clip = source ? source.clip : null;
+                if (!clip || !source.isPlaying || clip == _piano || clip == _lastLogged
+                    || !(IsNeedolin(clip.name) || IsNeedolin(source.name)))
+                {
+                    continue;
+                }
+
+                if (!_piano)
+                {
+                    _lastLogged = clip;
+                    DebugLog.Tweak(this, $"Needolin plays {clip.name} on {source.name}, no piano sound loaded");
+                    continue;
+                }
+
+                DebugLog.Tweak(this, $"Needolin: piano instead of {clip.name} on {source.name}");
+                var progress = source.time / clip.length;
+                source.clip = _piano;
+                source.time = progress * _piano.length;
+                source.Play();
+            }
         }
 
         [HarmonyPatch(typeof(HeroPerformanceRegion), "SetIsPerforming")]
@@ -104,5 +131,15 @@ namespace RebalancedCrests.Crests.Beast
             var piano = _instance._piano && __instance.needolinAudioSource.clip == _instance._piano;
             echo.clip = piano ? _instance._piano : _instance._vanillaAmplify;
         }
+    }
+
+    /// <summary>
+    /// Runs <see cref="NeedolinPianoTweak.Watch"/> every frame.
+    /// </summary>
+    internal sealed class NeedolinWatcher : MonoBehaviour
+    {
+        internal NeedolinPianoTweak Tweak;
+
+        private void Update() => Tweak?.Watch();
     }
 }
