@@ -53,6 +53,7 @@ namespace RebalancedCrests
             _tweaks.Add(new SingleSwipeNeedleStrikeTweak(Config));
 
             _tweaks.Add(new SprintSlashWindupTweak(Config, Crest.Beast, 0.2083f, -1, "Warrior Antic", "Warrior Leap"));
+            _tweaks.Add(new NeedleStrikeLeapTweak(Config));
             _tweaks.Add(new ExtraBlueSlotTweak(Config));
 
             _tweaks.Add(new DrillPogoWindupTweak(Config));
