@@ -68,12 +68,15 @@ namespace RebalancedCrests.Crests.Beast
             Debug.LogWarning($"[RebalancedCrests] No Needolin piano sound found in {pluginDir}");
         }
 
-        private static bool IsNeedolin(string name) =>
-            name.IndexOf("needolin", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        /// <summary>
+        /// Hornet's source for the plain Needolin. The Bell Beast call (up) has its own source, "Needolin Teleport",
+        /// which also starts with every Needolin and is left alone.
+        /// </summary>
+        private const string NeedolinSource = "Needolin";
 
         /// <summary>
-        /// Called every frame by <see cref="NeedolinWatcher"/>. Finds Hornet's sources that start a clip named like
-        /// a Needolin sound, logs it and swaps in the piano, keeping the playback position.
+        /// Called every frame by <see cref="NeedolinWatcher"/>. When Hornet's Needolin source plays its clip
+        /// (hornet_needolin_general_02 in tests), logs it and swaps in the piano, keeping the playback position.
         /// </summary>
         internal void Watch()
         {
@@ -86,14 +89,14 @@ namespace RebalancedCrests.Crests.Beast
             if (_hero != hero)
             {
                 _hero = hero;
-                _sources = hero.GetComponentsInChildren<AudioSource>(true);
+                _sources = System.Array.FindAll(hero.GetComponentsInChildren<AudioSource>(true),
+                    source => source.name == NeedolinSource);
             }
 
             foreach (var source in _sources)
             {
                 var clip = source ? source.clip : null;
-                if (!clip || !source.isPlaying || clip == _piano || clip == _lastLogged
-                    || !(IsNeedolin(clip.name) || IsNeedolin(source.name)))
+                if (!clip || !source.isPlaying || clip == _piano || clip == _lastLogged)
                 {
                     continue;
                 }
