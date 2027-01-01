@@ -10,7 +10,7 @@ Status: done, planned (tuning of existing mechanics), deferred (new feature, don
 
 | Proposal | Status |
 |---|---|
-| Every crest except Vesticrest has at least one yellow and one blue tool slot | waiting for the Beast/Witch videos |
+| Every crest except Vesticrest has at least one yellow and one blue tool slot | Beast done, Witch waiting for its video |
 | Movement actions (dash, cloak, double jump) are not blocked right after attacking; attack, Clawline, silk skills and bind may stay blocked | done, per crest |
 
 ## Hunter ([video](https://www.youtube.com/watch?v=0CXRQrCVhxk))
@@ -45,3 +45,17 @@ Status: done, planned (tuning of existing mechanics), deferred (new feature, don
 | Replace the 2% critical hit passive with Critical Strike: needle hits fill a harp, a full harp makes the next needle strike a guaranteed 3x critical hit | done |
 | New needle strike: a single powerful swipe (alternative: every strike of the current one gives silk) | done (both, separately configurable) |
 | Tool slots unchanged | – |
+
+## Beast ([video](https://www.youtube.com/watch?v=Y6gf0qJqg-4))
+
+| Proposal | Status |
+|---|---|
+| Sprint slash without startup delay | planned |
+| Needle strike without the forward leap, or hitting from the moment the button is released (both, as one choice) | planned |
+| Pogo without windup | already done by Team Cherry (Holland's update in the video) |
+| Pogo points more towards the ground (first try: Hunter's pogo angle) | planned |
+| Bind: killing an enemy in fury mode heals all masks still allowed, never over the cap | planned |
+| Bind: needle strike heals 2 masks instead of 1 (configurable) | planned |
+| Bind: the glow around Hornet fades in and out in the last seconds of fury mode | planned |
+| Bind: fury mode lasts a flat 6 s, damage does not shorten it, hits do not extend it | planned |
+| One blue tool slot, added or replacing a yellow one | done |
