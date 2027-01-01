@@ -106,7 +106,7 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | Fury (bind) lasts a flat time, taking damage does not shorten it and hits do not extend it | `Fury - Flat duration`, `Fury - Duration seconds` (default 6) | 5 s, minus 2.5 s per hit taken, plus 1, 0.5 and 0.25 s for the first healing hits |
 | Killing an enemy during fury heals all masks fury still allows (never more than its limit of 3) | `Fury - Kill heals the rest` | 1 mask per hit |
 | A Needle Strike hit during fury heals more masks | `Fury - Needle Strike heals more`, `Fury - Needle Strike masks` (default 2) | 1 mask |
-| The glow around Hornet fades in and out during the last seconds of fury, like Reaper's Silk Steal. The heartbeat fades with it | `Fury - Blink on Hornet before ending`, `Fury - Blink seconds` (default 3), `Fury - Blink speed` (default 0.15), `Fury - Blink sound` (default on) | the glow stays until fury ends |
+| The glow around Hornet fades in and out during the last seconds of fury, like Reaper's Silk Steal. The heartbeat is quiet at first and grows louder while the glow blinks | `Fury - Blink on Hornet before ending`, `Fury - Blink seconds` (default 3), `Fury - Blink speed` (default 0.15), `Fury - Blink sound` (default on), `Fury - Heartbeat quiet volume` (default 10), `Fury - Heartbeat end volume` (default 100) | the glow stays until fury ends |
 | Blue tool slot: replaces the left yellow slot (still has to be unlocked), or a new unlocked slot above the Up tool slot | `Tool slots - Extra blue slot`, `Tool slots - Extra blue slot placement` (default ReplaceYellowSlot) | no blue slot |
 
 ## Requirements

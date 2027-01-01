@@ -10,8 +10,9 @@ namespace RebalancedCrests.Crests.Shared
     /// Warns that a crest's bind mode is about to end: during its last seconds the glow around Hornet pulses, fading out
     /// and in once per 2 × 'Blink speed' seconds of the mode's time left. The glow's sprites are SpriteRenderers. Their
     /// alpha is scaled in LateUpdate, after the effect's Animator, and restored when the pulse ends. Particles are not
-    /// faded. With a sound setting (fury), the volume of the AudioSources under the glow (the fury heartbeat) follows the
-    /// same pulse. While blinking, all playing AudioSources under Hornet are logged once with their clip names.
+    /// faded. With a sound setting (fury), the AudioSources under the glow (the fury heartbeat "hornet_beast_mode_loop" on
+    /// "Audio Loop") play at 'Heartbeat quiet volume' percent while the mode runs, and rise linearly to 'Heartbeat end
+    /// volume' percent over the blink seconds. While blinking, all playing AudioSources under Hornet are logged once.
     /// - Reaper: Silk Steal, glow HeroController.reaperModeEffect ("crest_reaper_effects(Clone)", sprites "glow",
     ///   "reaper_halo_loop", "reaper_halo_burst"), time reaperState.ReaperModeDurationLeft.
     /// - Beast: fury, glow HeroController.rageModeEffect ("crest_warrior_effects(Clone)"), time
@@ -42,7 +43,14 @@ namespace RebalancedCrests.Crests.Shared
             if (withSound)
             {
                 BlinkSound = config.Bind(crest.Name, $"{mode} - Blink sound", true,
-                    $"The {mode} heartbeat fades in and out together with the blinking glow.");
+                    $"The {mode} heartbeat is quiet at first and grows louder while the glow blinks, "
+                    + $"as if Hornet calms down and hears her heart again. Vanilla: it plays at full volume the whole {mode}.");
+                QuietVolume = config.Bind(crest.Name, $"{mode} - Heartbeat quiet volume", 10,
+                    new ConfigDescription("Heartbeat volume before the blinking starts, in percent of vanilla.",
+                        new AcceptableValueRange<int>(0, 100)));
+                EndVolume = config.Bind(crest.Name, $"{mode} - Heartbeat end volume", 100,
+                    new ConfigDescription($"Heartbeat volume when {mode} ends, in percent of vanilla.",
+                        new AcceptableValueRange<int>(0, 100)));
             }
         }
 
@@ -60,6 +68,10 @@ namespace RebalancedCrests.Crests.Shared
 
         /// <summary>Null for modes without a sound setting.</summary>
         internal ConfigEntry<bool> BlinkSound { get; }
+
+        internal ConfigEntry<int> QuietVolume { get; }
+
+        internal ConfigEntry<int> EndVolume { get; }
 
         internal Component Glow(HeroController hero) => _glow(hero);
 
@@ -96,10 +108,16 @@ namespace RebalancedCrests.Crests.Shared
         {
             var glow = Tweak?.Glow(_hero);
             var timeLeft = Tweak?.TimeLeft(_hero);
-            if (Tweak == null || !Tweak.IsActive || !glow || !timeLeft.HasValue
-                || timeLeft.Value > Tweak.BlinkSeconds.Value)
+            if (Tweak == null || !Tweak.IsActive || !glow || !timeLeft.HasValue)
             {
                 Restore();
+                return;
+            }
+
+            UpdateVolume(glow, timeLeft.Value);
+            if (timeLeft.Value > Tweak.BlinkSeconds.Value)
+            {
+                RestoreAlpha();
                 return;
             }
 
@@ -124,13 +142,19 @@ namespace RebalancedCrests.Crests.Shared
                 color.a = baseAlpha * factor;
                 sprite.color = color;
             }
+        }
 
+        private void UpdateVolume(Component glow, float timeLeft)
+        {
             if (Tweak.BlinkSound == null || !Tweak.BlinkSound.Value)
             {
                 RestoreVolume();
                 return;
             }
 
+            // 0 until the blinking starts, 1 when the mode ends
+            var progress = 1f - Mathf.Clamp01(timeLeft / Tweak.BlinkSeconds.Value);
+            var share = Mathf.Lerp(Tweak.QuietVolume.Value, Tweak.EndVolume.Value, progress) / 100f;
             foreach (var source in glow.GetComponentsInChildren<AudioSource>())
             {
                 if (!_baseVolume.TryGetValue(source, out var baseVolume))
@@ -139,7 +163,7 @@ namespace RebalancedCrests.Crests.Shared
                     _baseVolume[source] = baseVolume;
                 }
 
-                source.volume = baseVolume * factor;
+                source.volume = baseVolume * share;
             }
         }
 
@@ -154,7 +178,7 @@ namespace RebalancedCrests.Crests.Shared
             {
                 if (source.isPlaying && source.clip)
                 {
-                    var underGlow = source.transform.IsChildOf(glow.transform) ? " (pulses)" : "";
+                    var underGlow = source.transform.IsChildOf(glow.transform) ? " (heartbeat)" : "";
                     DebugLog.Tweak(Tweak, $"Playing sound {source.clip.name} on {source.name}, loop {source.loop}{underGlow}");
                 }
             }
@@ -176,6 +200,11 @@ namespace RebalancedCrests.Crests.Shared
         private void Restore()
         {
             RestoreVolume();
+            RestoreAlpha();
+        }
+
+        private void RestoreAlpha()
+        {
             if (_baseAlpha.Count == 0)
             {
                 return;
