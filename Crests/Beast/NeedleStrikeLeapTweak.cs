@@ -47,8 +47,8 @@ namespace RebalancedCrests.Crests.Beast
                 "How the Needle Strike starts. "
                 + "Vanilla: Hornet leaps forward and hits about 0.33 seconds after release. "
                 + "NoLeap: Hornet hits the moment you release, where she stands. "
-                + "StrikeTwice: Hornet swings the moment you release, leaps as in vanilla and swings again at the "
-                + "end of the leap. A hit during the leap stops her forward, so she does not fly into the enemy.");
+                + "StrikeTwice: Hornet swings upwards the moment you release, leaps as in vanilla and swings down at "
+                + "the end of the leap. A hit or block during the leap bounces her back, so she does not fly into the enemy.");
             HitTwice = config.Bind(Crest.Name, "Needle Strike - Hit twice", true,
                 "StrikeTwice only. On: both swings can hit the same enemy, each with 'Needle Strike - Damage per hit'. "
                 + "Off: an enemy is hit once per Needle Strike, with full damage.");
@@ -189,9 +189,12 @@ namespace RebalancedCrests.Crests.Beast
 
     /// <summary>
     /// Keeps a StrikeTwice Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager
-    /// colliders stay on. When a damager hits an enemy (DamageEnemies.DamagedEnemy) during the leap, Hornet's forward
-    /// speed is held at 0 until the second swing, so she does not fly into the enemy, like the brake of Beast's unused
-    /// older Needle Strike ("Warrior DmgBrake"). <see cref="Release"/> (at the usual slash moment) restarts the blade
+    /// colliders stay on. The first swing is mirrored top to bottom (slash localScale.y negated), look and hitbox, so it
+    /// swings upwards. When a damager hits an enemy (DamageEnemies.DamagedEnemyGameObject) or is blocked (Tinked,
+    /// ParriedEnemy) during the leap, Hornet bounces back like the recoil of a normal swing: HeroController
+    /// RECOIL_HOR_VELOCITY (3.75) away from the enemy for RECOIL_HOR_STEPS (8) physics steps. After that she cannot move
+    /// towards it until the second swing. The velocity is set in FixedUpdate and LateUpdate, because the leap's FSM
+    /// actions set it in Update. <see cref="Release"/> (at the usual slash moment) restores the scale, restarts the blade
     /// Animators for the second swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists).
     /// The damage share scales each damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM
     /// leaves the leap some other way (e.g. Hornet is hit), the slash is turned off.
@@ -205,16 +208,22 @@ namespace RebalancedCrests.Crests.Beast
         private float[] _vanillaMultipliers;
         private Collider2D[] _damagers;
         private Animator[] _animators;
+        private HeroController _hero;
         private Rigidbody2D _body;
-        private bool _braked;
         private bool _scaled;
+        private bool _mirrored;
+        private bool _bounced;
+        private int _bounceStepsLeft;
+        private float _bounceDirection;
 
         private void Awake()
         {
             _damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
             foreach (var damager in _damageEnemies)
             {
-                damager.DamagedEnemy += Brake;
+                damager.DamagedEnemyGameObject += Bounce;
+                damager.ParriedEnemy += () => Bounce(null);
+                damager.Tinked.AddListener(() => Bounce(null));
             }
 
             _vanillaMultipliers = _damageEnemies.Select(damager => damager.nailDamageMultiplier).ToArray();
@@ -223,7 +232,8 @@ namespace RebalancedCrests.Crests.Beast
                 .Where(collider => collider)
                 .ToArray();
             _animators = GetComponentsInChildren<Animator>(true);
-            _body = GetComponentInParent<HeroController>().GetComponent<Rigidbody2D>();
+            _hero = GetComponentInParent<HeroController>();
+            _body = _hero.GetComponent<Rigidbody2D>();
         }
 
         /// <summary>
@@ -232,7 +242,9 @@ namespace RebalancedCrests.Crests.Beast
         internal void Begin(float damageShare)
         {
             Holding = true;
-            _braked = false;
+            _bounced = false;
+            _bounceStepsLeft = 0;
+            Mirror(true);
             _scaled = !Mathf.Approximately(damageShare, 1f);
             for (var i = 0; i < _damageEnemies.Length; i++)
             {
@@ -243,6 +255,7 @@ namespace RebalancedCrests.Crests.Beast
         private void OnDisable()
         {
             Holding = false;
+            Mirror(false);
             if (!_scaled)
             {
                 return;
@@ -255,23 +268,64 @@ namespace RebalancedCrests.Crests.Beast
             }
         }
 
-        private void Brake()
+        private void Mirror(bool mirrored)
         {
-            if (!Holding || _braked)
+            if (_mirrored == mirrored)
             {
                 return;
             }
 
-            _braked = true;
-            HoldStill();
-            Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, "Needle Strike leap hit, Hornet brakes");
+            _mirrored = mirrored;
+            var scale = transform.localScale;
+            scale.y = -scale.y;
+            transform.localScale = scale;
         }
 
-        private void HoldStill()
+        /// <param name="enemy">The enemy hit, or null for a block (then away from where Hornet faces).</param>
+        private void Bounce(GameObject enemy)
+        {
+            if (!Holding || _bounced)
+            {
+                return;
+            }
+
+            _bounced = true;
+            _bounceStepsLeft = _hero.RECOIL_HOR_STEPS;
+            _bounceDirection = enemy
+                ? Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x)
+                : _hero.cState.facingRight ? -1f : 1f;
+            Push();
+            Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance,
+                $"Needle Strike leap {(enemy ? "hit" : "blocked")}, Hornet bounces {(_bounceDirection > 0 ? "right" : "left")}");
+        }
+
+        private void Push()
         {
             var velocity = _body.linearVelocity;
-            velocity.x = 0f;
+            if (_bounceStepsLeft > 0)
+            {
+                velocity.x = _bounceDirection * _hero.RECOIL_HOR_VELOCITY;
+            }
+            else if (velocity.x * _bounceDirection < 0f)
+            {
+                velocity.x = 0f;
+            }
+
             _body.linearVelocity = velocity;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!Holding || !_bounced)
+            {
+                return;
+            }
+
+            Push();
+            if (_bounceStepsLeft > 0)
+            {
+                _bounceStepsLeft--;
+            }
         }
 
         private void LateUpdate()
@@ -292,9 +346,9 @@ namespace RebalancedCrests.Crests.Beast
                 damager.enabled = true;
             }
 
-            if (_braked)
+            if (_bounced)
             {
-                HoldStill();
+                Push();
             }
         }
 
@@ -305,6 +359,7 @@ namespace RebalancedCrests.Crests.Beast
         internal void Release(bool hitAgain)
         {
             Holding = false;
+            Mirror(false);
             if (hitAgain)
             {
                 foreach (var damager in _damageEnemies)
