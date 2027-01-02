@@ -1,85 +1,202 @@
 {
-  "pages": {
-    "General": {
-      "settings": {
-        "Mod - Preset": { "skipReset": true }
+  "General": {
+    "Mod": {
+      "Mod - Enable tweaks": {},
+      "Mod - Preset": {
+        "resetWithPage": false
+      }
+    }
+  },
+  "Hunter": {
+    "icon": "game:Crest__0013_hunter_lvl2_full",
+    "color": "#EC837A",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
+    },
+    "Down-slash": {
+      "Down-slash - Shorter windup": {
+        "Down-slash - Windup seconds": {}
       }
     },
-    "Hunter": {
-      "icon": "game:Crest__0013_hunter_lvl2_full",
-      "color": "#EC837A",
-      "settings": {
-        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" },
-        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
-        "Focus - Lost per hit": { "parent": "Focus - Keep some on hit" }
+    "Run-slash": {
+      "Run-slash - Shorter windup": {
+        "Run-slash - Windup seconds": {}
       }
     },
-    "Reaper": {
-      "icon": "game:Crest__0000_reaper_sil",
-      "color": "#EC837A",
-      "settings": {
-        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
-        "Needle Strike - Size multiplier": { "parent": "Needle Strike - Bigger" },
-        "Silk Steal - Fragments per hit": { "parent": "Silk Steal - Fixed fragments per hit" },
-        "Silk Steal - Needle Strike fragments per hit": { "parent": "Silk Steal - More Needle Strike fragments" },
-        "Silk Steal - Duration seconds": { "parent": "Silk Steal - Custom duration" },
-        "Silk Steal - Blink seconds": { "parent": "Silk Steal - Blink on Hornet before ending" },
-        "Silk Steal - Blink speed": { "parent": "Silk Steal - Blink on Hornet before ending" },
-        "Bind - Harvest Bind Silk cost": { "parent": "Bind - Harvest Bind on Up" },
-        "Tool slots - Swap locket to the Up skill slot": { "parent": "Tool slots - Up slot holds a silk skill" }
+    "Needle Strike": {
+      "Needle Strike - No pushback": {}
+    },
+    "Focus": {
+      "Focus - Keep some on hit": {
+        "Focus - Lost per hit": {}
+      }
+    }
+  },
+  "Reaper": {
+    "icon": "game:Crest__0000_reaper_sil",
+    "color": "#EC837A",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
+    },
+    "Up-slash": {
+      "Up-slash - In front of Hornet": {}
+    },
+    "Run-slash": {
+      "Run-slash - Shorter windup": {
+        "Run-slash - Windup seconds": {}
       }
     },
-    "Wanderer": {
-      "icon": "game:Crest__0001_wanderer_sil",
-      "color": "#ECCA7A",
-      "settings": {
-        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
-        "Critical Strike - Hits to fill harp": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
-        "Harp Needle Strike - Hits to fill harp": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
-        "Critical Strike - Swipe damage multiplier": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
-        "Critical Strike - Swipe size multiplier": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
-        "Harp Needle Strike - Swipe damage multiplier": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
-        "Harp Needle Strike - Swipe size multiplier": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
-        "Harp Needle Strike - Silk every Nth hit": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
-        "Harp Needle Strike - Harp charge per strike": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
-        "Harp Needle Strike - Swipe gives 1 Silk": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] }
+    "Needle Strike": {
+      "Needle Strike - Bigger": {
+        "Needle Strike - Size multiplier": {}
       }
     },
-    "Beast": {
-      "icon": "game:Crest__0002_warrior_sil",
-      "color": "#EC837A",
-      "settings": {
-        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
-        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" },
-        "Needle Strike - After first swipe": { "parent": "Needle Strike - Style", "parentValues": ["SwingTwice", "StrikeTwice"] },
-        "Needle Strike - After second swipe": { "parent": "Needle Strike - Style", "parentValues": ["SwingTwice", "StrikeTwice"] },
-        "Needle Strike - Damage per hit": { "parent": "Needle Strike - Style", "parentValues": ["StrikeTwice"] },
-        "Down-slash - Angle": { "parent": "Down-slash - Steeper angle" },
-        "Fury - Duration seconds": { "parent": "Fury - Flat duration" },
-        "Fury - Needle Strike masks": { "parent": "Fury - Needle Strike heals more" },
-        "Fury - Blink seconds": { "parent": "Fury - Blink on Hornet before ending" },
-        "Fury - Blink speed": { "parent": "Fury - Blink on Hornet before ending" },
-        "Fury - Blink sound": { "parent": "Fury - Blink on Hornet before ending" },
-        "Fury - Heartbeat quiet volume": { "parent": "Fury - Blink sound" },
-        "Fury - Heartbeat end volume": { "parent": "Fury - Blink sound" },
-        "Tool slots - Extra blue slot placement": { "parent": "Tool slots - Extra blue slot" },
-        "Easter egg - Tamed beast": { "hideDefault": true }
+    "Down-slash": {
+      "Down-slash - Instant, keeps control": {}
+    },
+    "Silk Steal": {
+      "Silk Steal - Fixed fragments per hit": {
+        "Silk Steal - Fragments per hit": {}
+      },
+      "Silk Steal - More Needle Strike fragments": {
+        "Silk Steal - Needle Strike fragments per hit": {}
+      },
+      "Silk Steal - Kept on damage": {},
+      "Silk Steal - Custom duration": {
+        "Silk Steal - Duration seconds": {}
+      },
+      "Silk Steal - Blink on Hornet before ending": {
+        "Silk Steal - Blink seconds": {},
+        "Silk Steal - Blink speed": {}
       }
     },
-    "Architect": {
-      "icon": "game:Crest__0016_toolmaster_full",
-      "color": "#EC837A",
-      "settings": {
-        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" }
+    "Bind": {
+      "Bind - Harvest Bind on Up": {
+        "Bind - Harvest Bind Silk cost": {}
       }
     },
-    "Witch": {
-      "icon": "game:Crest__0006_witch_sil",
-      "color": "#7ADEEC"
+    "Tool slots": {
+      "Tool slots - Up slot holds a silk skill": {
+        "Tool slots - Swap locket to the Up skill slot": {}
+      }
+    }
+  },
+  "Wanderer": {
+    "icon": "game:Crest__0001_wanderer_sil",
+    "color": "#ECCA7A",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
     },
-    "Shaman": {
-      "icon": "game:Crest__0009_spell_full",
-      "color": "#7ADEEC"
+    "Run-slash": {
+      "Run-slash - Shorter windup": {
+        "Run-slash - Windup seconds": {}
+      }
+    },
+    "Rework": {
+      "Rework - Mode": {
+        "Vanilla": {},
+        "CriticalStrike": {
+          "Critical Strike - Hits to fill harp": {},
+          "Critical Strike - Swipe damage multiplier": {},
+          "Critical Strike - Swipe size multiplier": {}
+        },
+        "HarpNeedleStrike": {
+          "Harp Needle Strike - Hits to fill harp": {},
+          "Harp Needle Strike - Swipe damage multiplier": {},
+          "Harp Needle Strike - Swipe size multiplier": {},
+          "Harp Needle Strike - Silk every Nth hit": {},
+          "Harp Needle Strike - Harp charge per strike": {},
+          "Harp Needle Strike - Swipe gives 1 Silk": {}
+        }
+      }
+    }
+  },
+  "Beast": {
+    "icon": "game:Crest__0002_warrior_sil",
+    "color": "#EC837A",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
+    },
+    "Run-slash": {
+      "Run-slash - Shorter windup": {
+        "Run-slash - Windup seconds": {}
+      }
+    },
+    "Down-slash": {
+      "Down-slash - Shorter windup": {
+        "Down-slash - Windup seconds": {}
+      },
+      "Down-slash - Steeper angle": {
+        "Down-slash - Angle": {}
+      }
+    },
+    "Needle Strike": {
+      "Needle Strike - Style": {
+        "Vanilla": {},
+        "StrikeOnceInPlace": {},
+        "SwingTwice": {
+          "Needle Strike - After first swipe": {},
+          "Needle Strike - After second swipe": {}
+        },
+        "StrikeTwice": {
+          "Needle Strike - After first swipe": {},
+          "Needle Strike - After second swipe": {},
+          "Needle Strike - Damage per hit": {}
+        }
+      }
+    },
+    "Fury": {
+      "Fury - Flat duration": {
+        "Fury - Duration seconds": {}
+      },
+      "Fury - Kill heals the rest": {},
+      "Fury - Needle Strike heals more": {
+        "Fury - Needle Strike masks": {}
+      },
+      "Fury - Blink on Hornet before ending": {
+        "Fury - Blink seconds": {},
+        "Fury - Blink speed": {},
+        "Fury - Blink sound": {
+          "Fury - Heartbeat quiet volume": {},
+          "Fury - Heartbeat end volume": {}
+        }
+      }
+    },
+    "Tool slots": {
+      "Tool slots - Extra blue slot": {
+        "Tool slots - Extra blue slot placement": {}
+      }
+    },
+    "Easter egg": {
+      "Easter egg - Tamed beast": {
+        "showDefault": false
+      }
+    }
+  },
+  "Architect": {
+    "icon": "game:Crest__0016_toolmaster_full",
+    "color": "#EC837A",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
+    },
+    "Down-slash": {
+      "Down-slash - Shorter windup": {
+        "Down-slash - Windup seconds": {}
+      }
+    }
+  },
+  "Witch": {
+    "icon": "game:Crest__0006_witch_sil",
+    "color": "#7ADEEC",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
+    }
+  },
+  "Shaman": {
+    "icon": "game:Crest__0009_spell_full",
+    "color": "#7ADEEC",
+    "Attacking": {
+      "Attacking - Allow dash, glide and double jump": {}
     }
   }
 }

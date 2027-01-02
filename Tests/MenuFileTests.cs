@@ -15,7 +15,8 @@ namespace RebalancedCrests.Tests;
 public class MenuFileTests
 {
     private ConfigFile _config;
-    private List<(ConfigDefinition Setting, JsonObject Fields)> _described;
+    private List<(ConfigDefinition Setting, bool IsInside)> _written;
+    private List<string> _unknown;
 
     [SetUp]
     public void SetUp()
@@ -23,42 +24,66 @@ public class MenuFileTests
         var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, TestContext.CurrentContext.Test.ID + ".cfg");
         File.Delete(path);
         _config = new ConfigFile(path, false) { SaveOnConfigSet = false };
+        Tweak.BindGeneral(_config);
         _ = new Presets(_config);
         RebalancedCrests.CreateTweaks(_config);
 
+        _written = [];
+        _unknown = [];
         var file = JsonNode.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "nordicmodmenu.json")));
-        _described = file["pages"].AsObject().SelectMany(page => (page.Value["settings"]?.AsObject() ?? new JsonObject())
-            .Select(setting => (new ConfigDefinition(page.Key, setting.Key), setting.Value.AsObject()))).ToList();
-    }
-
-    [Test]
-    public void EverySettingInTheFileExists()
-    {
-        Assert.That(_described.Select(one => one.Setting), Is.SubsetOf(_config.Keys));
-    }
-
-    [Test]
-    public void EveryParentExistsAndCanHaveTheValues()
-    {
-        foreach (var (setting, fields) in _described.Where(one => one.Fields.ContainsKey("parent")))
+        foreach (var (page, heading, entry) in file.AsObject().SelectMany(page => Inside(page.Value).Select(heading => (page.Key, heading.Key, heading.Value))))
         {
-            var parent = new ConfigDefinition(setting.Section, (string)fields["parent"]);
-            Assert.That(_config.Keys, Does.Contain(parent), setting.ToString());
-            var type = _config[parent].SettingType;
-            var values = fields["parentValues"]?.AsArray().Select(value => (string)value).ToList();
-            Assert.That(values ?? ["True"], Is.SubsetOf(type == typeof(bool) ? ["True"] : Enum.GetNames(type)), setting.ToString());
+            Assert.That(_config.Keys.Any(key => key.Section == page && key.Key.StartsWith(heading + " - ")), $"{page} has no heading {heading}");
+            Read(page, entry, null);
+        }
+    }
+
+    [Test]
+    public void EveryNameInTheFileIsASettingOrAnOption()
+    {
+        Assert.That(_unknown, Is.Empty);
+    }
+
+    [Test]
+    public void EverySettingIsInTheFile()
+    {
+        Assert.That(_config.Keys, Is.EquivalentTo(_written.Select(one => one.Setting).Distinct()));
+    }
+
+    /// <summary>
+    /// A number next to a switch is only used while the switch is on.
+    /// </summary>
+    [Test]
+    public void EveryNumberIsInsideAnotherSetting()
+    {
+        var numbers = _written.Where(one => _config[one.Setting].SettingType == typeof(int) || _config[one.Setting].SettingType == typeof(float));
+
+        Assert.That(numbers.Where(one => !one.IsInside), Is.Empty);
+    }
+
+    private void Read(string page, JsonNode entry, ConfigEntryBase parent)
+    {
+        foreach (var (name, inside) in Inside(entry))
+        {
+            var key = new ConfigDefinition(page, name);
+            if (_config.ContainsKey(key))
+            {
+                _written.Add((key, parent != null));
+                Read(page, inside, _config[key]);
+            }
+            else if (parent != null && parent.SettingType.IsEnum && Enum.GetNames(parent.SettingType).Contains(name))
+            {
+                Read(page, inside, parent);
+            }
+            else
+            {
+                _unknown.Add($"{page}: {name}");
+            }
         }
     }
 
     /// <summary>
-    /// A number next to a switch is only used while the switch is on. Catches a new tweak without a parent.
+    /// Everything in { }. Other values are properties like the colour.
     /// </summary>
-    [Test]
-    public void EveryNumberBelongsToAnotherSetting()
-    {
-        var numbers = _config.Select(pair => pair.Value)
-            .Where(entry => entry.SettingType == typeof(int) || entry.SettingType == typeof(float)).Select(entry => entry.Definition);
-
-        Assert.That(numbers, Is.SubsetOf(_described.Where(one => one.Fields.ContainsKey("parent")).Select(one => one.Setting)));
-    }
+    private static IEnumerable<KeyValuePair<string, JsonNode>> Inside(JsonNode entry) => entry.AsObject().Where(one => one.Value is JsonObject);
 }
