@@ -54,7 +54,7 @@ namespace RebalancedCrests
 
             _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Beast, 0.2083f, -1, true, "Warrior Antic", "Warrior Leap"));
             _tweaks.Add(FsmWindupTweak.DownSlash(Config, Crest.Beast, 0.1583f, "SpinBall Antic", "Spinball Launch Start"));
-            _tweaks.Add(new NeedleStrikeLeapTweak(Config));
+            _tweaks.Add(new NeedleStrikeStyleTweak(Config));
             _tweaks.Add(new PogoAngleTweak(Config));
             _tweaks.Add(new FuryDurationTweak(Config));
             _tweaks.Add(new FuryKillHealTweak(Config));

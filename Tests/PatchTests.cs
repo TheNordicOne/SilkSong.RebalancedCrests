@@ -34,7 +34,7 @@ public class PatchTests
     }
 
     /// <summary>
-    /// The second StrikeTwice swing reads this private field to hit enemies that stayed inside the blade.
+    /// The second swing of the StrikeTwice styles reads this private field to hit enemies that stayed inside the blade.
     /// </summary>
     [Test]
     public void DamageEnemiesTracksTheCollidersInside()
