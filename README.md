@@ -91,7 +91,7 @@ Click a crest to see what changes. These are the default settings, and you can c
 |---|---|
 | Critical Strike (default) | Always one powerful swipe. It is critical when the harp is full |
 | Harp Needle Strike | Many quick hits like in vanilla. When the harp is full, the next one is a critical swipe instead |
-| Vanilla | No harp, everything like in vanilla |
+| Vanilla | No harp. Needle Strike and critical hits like in vanilla |
 
 - It takes 7 hits to fill the harp.
 - With Harp Needle Strike, a Needle Strike that hits also fills the harp a bit, and every second hit of it gives Silk (up to 3 per enemy). The critical swipe gives 1 Silk.
