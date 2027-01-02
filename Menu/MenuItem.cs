@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// Something in the custom menu that can be highlighted: a crest, a setting or a button.
+    /// Something in the custom menu that can be highlighted: a page, a setting or a button.
     /// - In the options, it is selected through the game's EventSystem by keyboard, controller or hovering.
     /// - In the panel, only the mouse is used, because keyboard and controller still steer Hornet. It is never
     ///   selected there, so the attack or jump button cannot press it.

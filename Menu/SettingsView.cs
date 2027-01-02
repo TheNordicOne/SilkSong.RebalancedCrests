@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
-using RebalancedCrests.Core;
-using RebalancedCrests.Crests;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -11,10 +9,10 @@ using UnityEngine.UI;
 namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// The custom menu itself: the crests on the left, the settings of the chosen crest on the right, and the text for
-    /// the highlighted setting below. Used by the page under Options (<see cref="SettingsScreen"/>) and by the panel
+    /// The custom menu itself: the pages on the left, the settings of the open page on the right, and the text for the
+    /// highlighted setting below. Used by the page under Options (<see cref="SettingsScreen"/>) and by the panel
     /// (<see cref="SettingsPanel"/>).
-    /// Keyboard and controller: up and down move, left and right change a setting. Confirm goes from a crest to its settings, back returns.
+    /// Keyboard and controller: up and down move, left and right change a setting. Confirm goes from the list of pages to the settings, back returns.
     /// </summary>
     internal sealed class SettingsView : MonoBehaviour
     {
@@ -28,50 +26,49 @@ namespace RebalancedCrests.Menu
         private readonly List<Tab> _tabs = new List<Tab>();
         private bool _mouseOnly;
         private float _pageWidth;
-        private RectTransform _viewport;
-        private ScrollRect _scroll;
-        private RectTransform _scrollMark;
+        private ScrollArea _tabArea;
+        private ScrollArea _pageArea;
         private Text _help;
         private KeyHints _hints;
-        private KeyCapture _capture;
-        private ConfigFile _config;
+        private KeyboardCapture _capture;
+        private MenuOptions _options;
         private Tab _current;
         private GameObject _lastSelected;
         private int _framesWithoutSelection;
 
         /// <summary>
-        /// Back was pressed on a crest.
+        /// Back was pressed in the list of pages.
         /// </summary>
         internal Action Left { get; set; }
 
         /// <summary>
-        /// Down was pressed on the last crest or the last item of a page.
+        /// Down was pressed on the last page or the last item of a page.
         /// </summary>
         internal Selectable Below { get; set; }
 
         internal Selectable CurrentTab => _current.Item;
 
         /// <summary>
-        /// True while a setting is selected, not a crest.
+        /// True while a setting is selected, not a page.
         /// </summary>
         internal bool IsInPage => EventSystem.current && EventSystem.current.currentSelectedGameObject
-            && EventSystem.current.currentSelectedGameObject.transform.IsChildOf(_viewport);
+            && EventSystem.current.currentSelectedGameObject.transform.IsChildOf(_pageArea.Viewport);
 
         private bool IsTabSelected => _tabs.Any(tab => tab.IsHighlighted);
 
-        internal static SettingsView Create(RectTransform box, ConfigFile config, SettingResetKey resetKey, bool mouseOnly)
+        internal static SettingsView Create(RectTransform box, MenuOptions options, SettingResetKey resetKey, bool mouseOnly)
         {
             var view = box.gameObject.AddComponent<SettingsView>();
-            view._config = config;
+            view._options = options;
             view._mouseOnly = mouseOnly;
-            view._capture = box.gameObject.AddComponent<KeyCapture>();
+            view._capture = box.gameObject.AddComponent<KeyboardCapture>();
             view.Build(box, resetKey);
-            config.SettingChanged += view.OnSettingChanged;
+            options.Config.SettingChanged += view.OnSettingChanged;
             return view;
         }
 
         /// <summary>
-        /// Goes from the settings back to the crests.
+        /// Goes from the settings back to the list of pages.
         /// </summary>
         internal void SelectTab() => Select(_current.Item);
 
@@ -91,25 +88,19 @@ namespace RebalancedCrests.Menu
             _help.resizeTextMaxSize = 23;
             _help.verticalOverflow = VerticalWrapMode.Truncate;
 
-            _viewport = Look.Box("Viewport", box, pageLeft, 0f, _pageWidth, pageHeight);
-            _viewport.CatchMouse();
-            _viewport.gameObject.AddComponent<RectMask2D>();
-            _scroll = _viewport.gameObject.AddComponent<ScrollRect>();
-            _scroll.horizontal = false;
-            _scroll.movementType = ScrollRect.MovementType.Clamped;
-            _scroll.inertia = false;
-            _scroll.scrollSensitivity = 50f;
-            _scroll.viewport = _viewport;
+            _pageArea = new ScrollArea("Settings", box, pageLeft, 0f, _pageWidth, pageHeight);
 
-            _scrollMark = Look.Box("Scroll mark", box, size.x - 4f, 0f, 4f, pageHeight);
-            _scrollMark.Fill(Look.Faint);
-
-            var sections = _config.Select(pair => pair.Value).GroupBy(entry => entry.Definition.Section).ToList();
+            var sections = _options.Config.Select(pair => pair.Value).GroupBy(entry => entry.Definition.Section).ToList();
+            var tabsHeight = sections.Count * TabHeight;
+            var tabsVisible = Mathf.Min(tabsHeight, size.y - (_mouseOnly ? 0f : HintsGap + KeyHints.Height));
+            _tabArea = new ScrollArea("Pages", box, 0f, 0f, TabWidth, tabsVisible);
+            var tabs = Look.Box("List", _tabArea.Viewport, 0f, 0f, TabWidth, tabsHeight);
+            _tabArea.Content = tabs;
             foreach (var section in sections)
             {
-                var tab = new Tab { Name = section.Key, Crest = Crest.All.FirstOrDefault(crest => crest.Name == section.Key) };
-                BuildTab(tab, box, _tabs.Count * TabHeight);
-                tab.Page = new SettingsPage(Look.Box(section.Key, _viewport, 0f, 0f, _pageWidth, pageHeight), section.ToList(),
+                var tab = new Tab { Name = section.Key };
+                BuildTab(tab, tabs, _tabs.Count * TabHeight);
+                tab.Page = new SettingsPage(Look.Box(section.Key, _pageArea.Viewport, 0f, 0f, _pageWidth, pageHeight), section.ToList(),
                     _mouseOnly, _capture, resetKey);
                 tab.Page.Left = SelectTab;
                 tab.Page.Highlighted = ShowHelp;
@@ -118,10 +109,9 @@ namespace RebalancedCrests.Menu
                 _tabs.Add(tab);
             }
 
-            var hintsTop = _tabs.Count * TabHeight + HintsGap;
             if (!_mouseOnly)
             {
-                _hints = KeyHints.Create(Look.Box("Hints", box, 16f, hintsTop, TabWidth - 16f, size.y - hintsTop));
+                _hints = KeyHints.Create(Look.Box("Hints", box, 16f, tabsVisible + HintsGap, TabWidth - 16f, KeyHints.Height));
             }
 
             Show(_tabs[0]);
@@ -129,13 +119,13 @@ namespace RebalancedCrests.Menu
 
         private void BuildTab(Tab tab, RectTransform box, float y)
         {
-            var row = Look.Box("Crest " + tab.Name, box, 0f, y, TabWidth, TabHeight - 4f);
+            var row = Look.Box("Page " + tab.Name, box, 0f, y, TabWidth, TabHeight - 4f);
             tab.Back = row.Fill(Color.clear);
             tab.Bar = Look.Box("Bar", row, 0f, 0f, 3f, row.sizeDelta.y).Fill(Color.clear);
             tab.Icon = Look.Box("Icon", row, 14f, (row.sizeDelta.y - IconSize) / 2f, IconSize, IconSize).Fill(Color.clear);
             tab.Icon.preserveAspect = true;
-            tab.Label = Look.Box("Name", row, IconSize + 26f, 0f, TabWidth - IconSize - 26f, row.sizeDelta.y)
-                .Label(tab.Name, 21, Look.Dim, heading: true);
+            tab.Label = Look.Box("Name", row, IconSize + 26f, 0f, TabWidth - IconSize - 34f, row.sizeDelta.y)
+                .Label(tab.Name, 21, Look.Dim, heading: true).FitInBox();
             tab.Item = MenuItem.Add(row, _mouseOnly);
             tab.Item.Highlighted = on =>
             {
@@ -204,8 +194,7 @@ namespace RebalancedCrests.Menu
 
             tab.Page.Box.gameObject.SetActive(true);
             tab.Page.Refresh(true);
-            _scroll.content = tab.Page.Box;
-            tab.Page.Box.anchoredPosition = Vector2.zero;
+            _pageArea.Content = tab.Page.Box;
             DrawTab(tab);
             ShowHelp(null);
         }
@@ -244,28 +233,25 @@ namespace RebalancedCrests.Menu
                 return;
             }
 
-            FindCrests();
+            FindLooks();
             _current.Page.Refresh(true);
         }
 
-        private void Start() => FindCrests();
+        private void Start() => FindLooks();
 
         /// <summary>
-        /// The game only has its crests loaded once the tool menu exists, so this is tried again every time.
+        /// See <see cref="MenuOptions.LookOf"/> for why this is tried again every time.
         /// </summary>
-        private void FindCrests()
+        private void FindLooks()
         {
-            foreach (var tab in _tabs.Where(tab => tab.Crest != null && !tab.Icon.sprite))
+            foreach (var tab in _tabs.Where(tab => !tab.Icon.sprite))
             {
-                var crest = ToolItemManager.GetCrestByName(tab.Crest.Id);
-                if (crest)
-                {
-                    tab.Icon.sprite = crest.CrestSilhouette ? crest.CrestSilhouette : crest.CrestSprite;
-                    tab.Accent = CrestColor.Of(tab.Crest);
-                    tab.Page.Accent = tab.Accent;
-                    tab.Page.Refresh(true);
-                    DrawTab(tab);
-                }
+                var look = _options.LookOf(tab.Name);
+                tab.Icon.sprite = look.Icon;
+                tab.Accent = look.Accent ?? Look.DefaultAccent;
+                tab.Page.Accent = tab.Accent;
+                tab.Page.Refresh(true);
+                DrawTab(tab);
             }
         }
 
@@ -281,10 +267,17 @@ namespace RebalancedCrests.Menu
             var inView = _current.Page.InView;
             if (inView.HasValue)
             {
-                ScrollTo(inView.Value.Top, inView.Value.Bottom);
+                _pageArea.KeepInView(inView.Value.Top, inView.Value.Bottom, 88f);
             }
 
-            DrawScrollMark();
+            if (!_mouseOnly && !Cursor.visible)
+            {
+                var top = _tabs.IndexOf(_current) * TabHeight;
+                _tabArea.KeepInView(top, top + TabHeight, TabHeight);
+            }
+
+            _pageArea.DrawMark();
+            _tabArea.DrawMark();
         }
 
         /// <summary>
@@ -312,29 +305,6 @@ namespace RebalancedCrests.Menu
             }
         }
 
-        /// <summary>
-        /// Shows which part of the page is visible. Hidden if all of it is.
-        /// </summary>
-        private void DrawScrollMark()
-        {
-            var visible = _viewport.sizeDelta.y;
-            var all = _current.Page.Box.sizeDelta.y;
-            _scrollMark.gameObject.SetActive(all > visible + 1f);
-            _scrollMark.Place(_scrollMark.anchoredPosition.x, _current.Page.Box.anchoredPosition.y / all * visible,
-                _scrollMark.sizeDelta.x, visible * visible / all);
-        }
-
-        private void ScrollTo(float top, float bottom)
-        {
-            const float margin = 88f;
-            var page = _current.Page.Box;
-            var height = _viewport.sizeDelta.y;
-            var offset = page.anchoredPosition.y;
-            var target = Mathf.Min(Mathf.Max(offset, bottom + margin - height), top - margin);
-            target = Mathf.Clamp(target, 0f, Mathf.Max(0f, page.sizeDelta.y - height));
-            page.anchoredPosition = new Vector2(0f, Mathf.Lerp(offset, target, SettingsPage.Smooth));
-        }
-
         private void OnSettingChanged(object sender, SettingChangedEventArgs args)
         {
             if (!isActiveAndEnabled)
@@ -351,13 +321,12 @@ namespace RebalancedCrests.Menu
 
         private void OnDestroy()
         {
-            _config.SettingChanged -= OnSettingChanged;
+            _options.Config.SettingChanged -= OnSettingChanged;
         }
 
         private sealed class Tab
         {
             internal string Name;
-            internal Crest Crest;
             internal SettingsPage Page;
             internal MenuItem Item;
             internal Image Back;
@@ -365,7 +334,7 @@ namespace RebalancedCrests.Menu
             internal Image Icon;
             internal Text Label;
             internal bool IsHighlighted;
-            internal Color Accent = CrestColor.Default;
+            internal Color Accent = Look.DefaultAccent;
         }
     }
 }

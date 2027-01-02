@@ -17,6 +17,7 @@ namespace RebalancedCrests.Menu
         internal static readonly Color Backdrop = new Color(0.02f, 0.025f, 0.035f, 0.93f);
 
         private const int CircleSize = 64;
+        private const int SmallestFont = 15;
 
         private static Sprite _arrow;
         private static Font _heading;
@@ -27,6 +28,11 @@ namespace RebalancedCrests.Menu
         private static Font Heading => _heading ? _heading : _heading = Find("TrajanPro-Bold");
 
         private static Font Body => _body ? _body : _body = Find("Perpetua");
+
+        /// <summary>
+        /// The game's colour for red tools.
+        /// </summary>
+        internal static Color DefaultAccent => GlobalSettings.UI.GetToolTypeColor(ToolItemType.Red);
 
         internal static Sprite Circle => _circle ? _circle : _circle = CreateCircle(Vector4.zero);
 
@@ -104,6 +110,19 @@ namespace RebalancedCrests.Menu
             return label;
         }
 
+        /// <summary>
+        /// Long texts get smaller, and wrap if that is not enough. For texts that are not known in advance.
+        /// </summary>
+        internal static Text FitInBox(this Text label)
+        {
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = SmallestFont;
+            label.resizeTextMaxSize = label.fontSize;
+            return label;
+        }
+
         private static Font Find(string name)
         {
             var fonts = Resources.FindObjectsOfTypeAll<Font>();
@@ -114,7 +133,7 @@ namespace RebalancedCrests.Menu
         {
             var texture = new Texture2D(CircleSize, CircleSize, TextureFormat.RGBA32, false)
             {
-                name = "RebalancedCrests circle",
+                name = "Custom menu circle",
                 hideFlags = HideFlags.HideAndDontSave,
                 wrapMode = TextureWrapMode.Clamp,
             };

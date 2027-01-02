@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
 
-namespace RebalancedCrests.Core
+namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// The settings of one section in the order the custom menu shows them: grouped by move, and every setting that
-    /// belongs to another one (<see cref="SettingLinks"/>) directly below it, one level deeper.
+    /// The settings of one section in the order the custom menu shows them: in their groups, and every setting that
+    /// belongs to another one (<see cref="SettingLinks"/>) directly below it, one level deeper. Settings without a
+    /// group come first, so they do not seem to belong to the group above them.
     /// </summary>
     internal static class SettingTree
     {
@@ -15,8 +16,9 @@ namespace RebalancedCrests.Core
             var entries = section.ToList();
             return entries
                 .Where(entry => SettingLinks.Parent(entry) == null)
-                .GroupBy(entry => SettingText.Move(entry.Definition.Key))
-                .Select(move => new Group(move.Key, move.SelectMany(entry => WithChildren(entry, 0, entries)).ToList()))
+                .GroupBy(entry => SettingText.Group(entry.Definition.Key))
+                .OrderBy(group => group.Key != null)
+                .Select(group => new Group(group.Key, group.SelectMany(entry => WithChildren(entry, 0, entries)).ToList()))
                 .ToList();
         }
 

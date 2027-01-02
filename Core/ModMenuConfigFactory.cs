@@ -7,6 +7,7 @@ using Silksong.ModMenu.Models;
 using Silksong.ModMenu.Plugin;
 using Silksong.ModMenu.Screens;
 using UnityEngine.UI;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Core
 {
@@ -20,13 +21,7 @@ namespace RebalancedCrests.Core
     /// </summary>
     internal sealed class ModMenuConfigFactory : ConfigEntryFactory
     {
-        /// <summary>
-        /// Config tag for settings whose description does not mention the default.
-        /// </summary>
-        internal const string HideDefaultTag = "RebalancedCrests.HideDefault";
-
         private const string SentenceEnd = ". ";
-        internal const string ResetLabel = "Reset to default";
 
         private readonly SettingResetKey _resetKey;
 
@@ -53,7 +48,7 @@ namespace RebalancedCrests.Core
         private AbstractMenuScreen BuildSectionScreen(string section, List<ConfigEntryBase> entries)
         {
             var builder = new PaginatedMenuScreenBuilder(section);
-            var moves = entries.GroupBy(entry => SettingText.Move(entry.Definition.Key)).ToList();
+            var moves = entries.GroupBy(entry => SettingText.Group(entry.Definition.Key)).ToList();
             var singleMove = moves.Count(move => move.Key != null) == 1;
             var direct = new List<ConfigEntryBase>();
             foreach (var move in moves)
@@ -86,7 +81,7 @@ namespace RebalancedCrests.Core
         /// </summary>
         private static TextButton ResetButton(List<ConfigEntryBase> entries)
         {
-            return new TextButton(ResetLabel, SettingResetKey.Hint) { OnSubmit = () => SettingReset.All(entries) };
+            return new TextButton(SettingReset.Label, SettingResetKey.Hint) { OnSubmit = () => SettingReset.All(entries) };
         }
 
         private IEnumerable<MenuElement> BuildElements(IEnumerable<ConfigEntryBase> entries)
@@ -98,7 +93,7 @@ namespace RebalancedCrests.Core
                     continue;
                 }
 
-                SetText(element, "LabelText", SettingText.Change(entry.Definition.Key));
+                SetText(element, "LabelText", SettingText.Name(entry.Definition.Key));
                 SetText(element, "DescriptionText", Description(entry));
                 if (element is SelectableElement selectable)
                 {
@@ -112,7 +107,7 @@ namespace RebalancedCrests.Core
         private static string Description(ConfigEntryBase entry)
         {
             var sentence = FirstSentence(entry.Description.Description);
-            return entry.Description.Tags.Contains(HideDefaultTag)
+            return entry.Description.Tags.Contains(SettingTags.HideDefault)
                 ? sentence
                 : $"{sentence} Default: {SettingText.Display(entry.DefaultValue)}.";
         }

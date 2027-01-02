@@ -1,6 +1,7 @@
 using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Shared

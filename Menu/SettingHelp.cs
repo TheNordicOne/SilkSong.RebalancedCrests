@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BepInEx.Configuration;
-using RebalancedCrests.Core;
 
 namespace RebalancedCrests.Menu
 {
@@ -15,25 +14,27 @@ namespace RebalancedCrests.Menu
         internal static string For(ConfigEntryBase entry)
         {
             var text = entry.Description.Description;
-            if (entry.SettingType.IsEnum)
+            if (IsChoice(entry))
             {
                 text = ChosenOption(text, entry);
             }
 
             // Names of options, e.g. "StrikeTwice only."
-            foreach (var type in new[] { entry.SettingType, SettingLinks.Parent(entry)?.SettingType })
+            foreach (var setting in new[] { entry, SettingLinks.Parent(entry) })
             {
-                if (type != null && type.IsEnum)
+                if (setting != null && IsChoice(setting))
                 {
-                    text = Enum.GetNames(type).Aggregate(text, (current, name) =>
+                    text = Enum.GetNames(setting.SettingType).Aggregate(text, (current, name) =>
                         Regex.Replace(current, $@"\b{name}\b", SettingText.Spaced(name)));
                 }
             }
 
-            return entry.Description.Tags.Contains(ModMenuConfigFactory.HideDefaultTag)
+            return entry.Description.Tags.Contains(SettingTags.HideDefault)
                 ? text
-                : $"{text}\nDefault: {SettingText.Display(entry.DefaultValue)}.";
+                : $"{text}\nDefault: {SettingText.Display(entry.DefaultValue)}.".TrimStart();
         }
+
+        private static bool IsChoice(ConfigEntryBase entry) => entry.SettingType.IsEnum && SettingValues.Options(entry) != null;
 
         private static string ChosenOption(string text, ConfigEntryBase entry)
         {

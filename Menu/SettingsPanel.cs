@@ -1,6 +1,6 @@
-using BepInEx.Configuration;
+using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
-using RebalancedCrests.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -24,27 +24,28 @@ namespace RebalancedCrests.Menu
         private const float TitleHeight = 56f;
         private const float FadedAlpha = 0.3f;
 
-        private static SettingsPanel _instance;
+        private static readonly List<SettingsPanel> All = new List<SettingsPanel>();
 
-        private ConfigFile _config;
+        private MenuOptions _options;
         private SettingResetKey _resetKey;
         private GameObject _canvas;
         private RectTransform _window;
         private CanvasGroup _group;
         private bool _isFaded;
 
-        private static bool IsOpen => _instance && _instance._canvas && _instance._canvas.activeSelf;
+        private bool IsOpen => _canvas && _canvas.activeSelf;
 
-        internal static void Init(GameObject plugin, ConfigFile config, SettingResetKey resetKey)
+        internal static void Create(GameObject owner, MenuOptions options, SettingResetKey resetKey)
         {
-            _instance = plugin.AddComponent<SettingsPanel>();
-            _instance._config = config;
-            _instance._resetKey = resetKey;
+            var panel = owner.AddComponent<SettingsPanel>();
+            panel._options = options;
+            panel._resetKey = resetKey;
+            All.Add(panel);
         }
 
         private void Update()
         {
-            if (!CustomMenu.IsOn)
+            if (!_options.Enabled.Value)
             {
                 SetOpen(false);
             }
@@ -92,10 +93,10 @@ namespace RebalancedCrests.Menu
         /// <summary>
         /// KeyboardShortcut.IsDown is false while any other key is held, e.g. while running.
         /// </summary>
-        private static bool KeyPressed()
+        private bool KeyPressed()
         {
-            var key = CustomMenu.Key.Value;
-            if (key.MainKey == KeyCode.None || Time.frameCount - KeyCapture.LastFrame <= 1 || !Input.GetKeyDown(key.MainKey))
+            var key = _options.PanelKey.Value;
+            if (key.MainKey == KeyCode.None || GameInput.IsBlocked || !Input.GetKeyDown(key.MainKey))
             {
                 return false;
             }
@@ -131,7 +132,7 @@ namespace RebalancedCrests.Menu
 
         private void Build()
         {
-            _canvas = new GameObject("RebalancedCrests panel", typeof(RectTransform)) { layer = LayerMask.NameToLayer("UI") };
+            _canvas = new GameObject(_options.Title + " panel", typeof(RectTransform)) { layer = LayerMask.NameToLayer("UI") };
             DontDestroyOnLoad(_canvas);
             var canvas = _canvas.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -153,7 +154,7 @@ namespace RebalancedCrests.Menu
             var title = Look.Box("Title", window, 0f, 0f, Width, TitleHeight);
             title.CatchMouse();
             title.gameObject.AddComponent<DragHandle>().Window = window;
-            Look.Box("Text", title, Padding, 4f, Width, TitleHeight).Label("Rebalanced Crests", 26, Look.Bright, heading: true);
+            Look.Box("Text", title, Padding, 4f, Width, TitleHeight).Label(_options.Title, 26, Look.Bright, heading: true);
             Look.Box("Line", window, Padding, TitleHeight + 4f, Width - 2f * Padding, 1f).Fill(Look.Faint);
             var close = Look.Box("Close", window, Width - 100f - Padding, 4f, 100f, TitleHeight);
             close.CatchMouse();
@@ -161,14 +162,14 @@ namespace RebalancedCrests.Menu
             Look.Box("Text", close, 0f, 0f, 100f, TitleHeight).Label("Close", 24, Look.Dim, TextAnchor.MiddleRight);
 
             var top = TitleHeight + 20f;
-            SettingsView.Create(Look.Box("Settings", window, Padding, top, Width - 2f * Padding, Height - top - 8f), _config, _resetKey, true);
+            SettingsView.Create(Look.Box("Settings", window, Padding, top, Width - 2f * Padding, Height - top - 8f), _options, _resetKey, true);
         }
 
         [HarmonyPatch(typeof(InputHandler), "SetCursorVisible")]
         [HarmonyPrefix]
         private static void KeepCursor(ref bool value)
         {
-            if (!IsOpen)
+            if (!All.Any(panel => panel && panel.IsOpen))
             {
                 return;
             }

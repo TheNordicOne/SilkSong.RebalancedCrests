@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Reaper

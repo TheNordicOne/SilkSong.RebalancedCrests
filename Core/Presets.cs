@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Core
 {
@@ -18,6 +19,7 @@ namespace RebalancedCrests.Core
     /// - Changing a setting by hand selects the preset whose values match, otherwise Custom.
     /// - Leaving Custom saves the current values to a separate file. Selecting Custom restores them.
     /// - General and Debug settings are not part of presets.
+    /// - Resetting the General page skips it, because that would apply the Default preset to every setting.
     /// On startup, a preset whose values no longer match (e.g. the config file was edited) becomes Custom.
     /// </summary>
     internal sealed class Presets
@@ -45,7 +47,7 @@ namespace RebalancedCrests.Core
             _preset = config.Bind("General", "Mod - Preset", Preset.Default,
                 new ConfigDescription(
                     "Default: the recommended values. Custom: your own values. Changing any setting switches to Custom, "
-                    + "and switching back to Custom restores them.", null, SettingReset.SkipTag));
+                    + "and switching back to Custom restores them.", null, SettingTags.SkipReset));
             _customPath = Path.ChangeExtension(config.ConfigFilePath, "custom.txt");
         }
 

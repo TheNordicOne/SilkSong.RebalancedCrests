@@ -3,10 +3,10 @@ using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace RebalancedCrests.Core
+namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// Resets the selected ModMenu setting row to its default: R or Backspace on the keyboard, or the game's
+    /// Resets the selected setting row to its default: R or Backspace on the keyboard, or the game's
     /// "Menu Extra" action on a controller (HeroActions.MenuExtra, bound to InputControlType.Action3: X / Square).
     /// The selected row is EventSystem.current.currentSelectedGameObject, which is the row element's Selectable.
     /// </summary>
@@ -23,6 +23,11 @@ namespace RebalancedCrests.Core
 
         private void Update()
         {
+            if (GameInput.IsBlocked)
+            {
+                return;
+            }
+
             if (!Input.GetKeyDown(KeyCode.R) && !Input.GetKeyDown(KeyCode.Backspace) && !MenuExtraPressed())
             {
                 return;

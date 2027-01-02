@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 
-namespace RebalancedCrests.Core
+namespace RebalancedCrests.Menu
 {
     /// <summary>
     /// Says which setting belongs to which. A linked setting only does something while its parent has a certain value

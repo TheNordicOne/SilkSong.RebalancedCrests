@@ -3,6 +3,7 @@ using HarmonyLib;
 using HutongGames.PlayMaker.Actions;
 using GlobalSettings;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Wanderer

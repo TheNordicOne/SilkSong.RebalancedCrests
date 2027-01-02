@@ -1,6 +1,7 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Crests.Reaper
 {

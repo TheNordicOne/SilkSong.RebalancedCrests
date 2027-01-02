@@ -1,73 +1,66 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Configuration;
 using HarmonyLib;
-using RebalancedCrests.Core;
 using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Screens;
 using UnityEngine;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// Switches between the two menus of this mod.
-    /// - Off: an entry in ModMenu's "Mods" list, like every other mod (<see cref="ModMenuConfigFactory"/>).
-    /// - On: a button of its own under Options and a panel for while playing. The entry under "Mods" is hidden.
+    /// A settings menu for the config of a mod, described by <see cref="MenuOptions"/>. Nothing in this folder knows
+    /// the mod it is used by.
+    /// - On: a button of its own under Options and a panel for while playing. The mod's entry under "Mods" is hidden.
+    /// - Off: only the entry in ModMenu's "Mods" list, like every other mod.
     /// The button is added to the options page the way ModMenu adds "Mods": as a child of its "Content" and as an entry of
     /// its MenuButtonList, which sets up moving between the buttons every time the page opens. The last entry is "Back".
     /// </summary>
     [HarmonyPatch]
-    internal static class CustomMenu
+    internal sealed class CustomMenu
     {
-        private static ConfigEntry<bool> _enabled;
-        private static ConfigFile _config;
-        private static SettingResetKey _resetKey;
-        private static string _title;
-        private static MenuElement _modsEntry;
-        private static TextButton _button;
-        private static SettingsScreen _screen;
+        private static readonly List<CustomMenu> All = new List<CustomMenu>();
 
-        internal static bool IsOn => _enabled.Value;
+        private readonly MenuOptions _options;
+        private readonly SettingResetKey _resetKey;
+        private MenuElement _modsEntry;
+        private TextButton _button;
+        private SettingsScreen _screen;
 
-        internal static ConfigEntry<KeyboardShortcut> Key { get; private set; }
-
-        internal static void Bind(ConfigFile config)
+        /// <summary>
+        /// The owner is the object of the plugin, which exists as long as the game runs.
+        /// </summary>
+        internal CustomMenu(GameObject owner, MenuOptions options)
         {
-            _enabled = config.Bind("General", "Mod - Custom menu", false,
-                new ConfigDescription("Show this mod's own menu directly under Options instead of its entry under Mods.",
-                    null, SettingReset.SkipTag));
-            Key = config.Bind("General", "Mod - Custom menu key", new KeyboardShortcut(KeyCode.F4),
-                    "Opens and closes the custom menu while playing. It is used with the mouse.")
-                .OnlyWith(_enabled);
+            _options = options;
+            _resetKey = owner.AddComponent<SettingResetKey>();
+            SettingsPanel.Create(owner, options, _resetKey);
+            options.Enabled.SettingChanged += (_, _) => Update();
+            All.Add(this);
+            Update();
         }
 
-        internal static void Init(GameObject plugin, ConfigFile config, SettingResetKey resetKey, string title)
-        {
-            _config = config;
-            _resetKey = resetKey;
-            _title = title;
-            _enabled.SettingChanged += (_, _) => Update();
-            SettingsPanel.Init(plugin, config, resetKey);
-        }
+        private bool IsOn => _options.Enabled.Value;
 
         /// <summary>
         /// The mod's entry in the "Mods" list. ModMenu builds it anew with the list.
         /// </summary>
-        internal static void SetModsEntry(MenuElement entry)
+        internal void SetModsEntry(MenuElement entry)
         {
             _modsEntry = entry;
             Update();
         }
 
-        private static void Update()
+        private void Update()
         {
             if (_modsEntry != null)
             {
                 _modsEntry.Visibility.VisibleSelf = !IsOn;
             }
 
-            var ui = UIManager.instance;
+            var ui = Object.FindAnyObjectByType<UIManager>();
             if (ui && ui.optionsMenuScreen)
             {
                 ShowButton(ui.optionsMenuScreen.GetComponent<MenuButtonList>());
@@ -81,17 +74,17 @@ namespace RebalancedCrests.Menu
         [HarmonyPostfix]
         private static void OnMenusCreated(UIManager __instance)
         {
-            if (_config != null && __instance == UIManager.instance)
+            if (__instance == UIManager.instance)
             {
-                Update();
+                All.ForEach(menu => menu.Update());
             }
         }
 
-        private static void ShowButton(MenuButtonList list)
+        private void ShowButton(MenuButtonList list)
         {
             if (IsOn && (_button == null || !_button.Container))
             {
-                _button = new TextButton(_title) { OnSubmit = Open };
+                _button = new TextButton(_options.Title) { OnSubmit = Open };
                 _button.SetGameObjectParent(list.transform.Find("Content").gameObject);
             }
 
@@ -122,11 +115,11 @@ namespace RebalancedCrests.Menu
             field.SetValue(list, array);
         }
 
-        private static void Open()
+        private void Open()
         {
             if (_screen == null || !_screen.Container)
             {
-                _screen = new SettingsScreen(_title, _config, _resetKey);
+                _screen = new SettingsScreen(_options, _resetKey);
             }
 
             MenuScreenNavigation.Show(_screen);

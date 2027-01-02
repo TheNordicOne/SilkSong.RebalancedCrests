@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Tests;
 

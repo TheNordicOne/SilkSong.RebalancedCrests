@@ -1,6 +1,7 @@
 using System.Globalization;
 using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Models;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Core
 {

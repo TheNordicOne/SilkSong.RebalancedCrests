@@ -28,13 +28,14 @@ namespace RebalancedCrests
     {
         private List<Tweak> _tweaks = new List<Tweak>();
         private SettingResetKey _resetKey;
+        private CustomMenu _customMenu;
 
         private void Awake()
         {
             _resetKey = gameObject.AddComponent<SettingResetKey>();
             Tweak.BindGeneral(Config);
             var presets = new Presets(Config);
-            CustomMenu.Bind(Config);
+            var menuOptions = CrestMenu.Bind(Config, Info.Metadata.Name);
             _tweaks = CreateTweaks(Config);
             var needolinPiano = _tweaks.OfType<NeedolinPianoTweak>().Single();
             StartCoroutine(needolinPiano.Load(System.IO.Path.GetDirectoryName(Info.Location)));
@@ -54,7 +55,7 @@ namespace RebalancedCrests
             {
                 Logger.LogInfo($"Patched {method.DeclaringType?.Name}.{method.Name}");
             }
-            CustomMenu.Init(gameObject, Config, _resetKey, Info.Metadata.Name);
+            _customMenu = new CustomMenu(gameObject, menuOptions);
             Logger.LogInfo("loaded");
         }
 
@@ -107,7 +108,7 @@ namespace RebalancedCrests
             var name = Info.Metadata.Name;
             var menu = new ModMenuConfigFactory(_resetKey).BuildMenu(name, Config);
             var entry = new TextButton(name) { OnSubmit = () => MenuScreenNavigation.Show(menu) };
-            CustomMenu.SetModsEntry(entry);
+            _customMenu.SetModsEntry(entry);
             return entry;
         }
 

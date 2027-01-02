@@ -1,6 +1,6 @@
 using System;
 
-namespace RebalancedCrests.Core
+namespace RebalancedCrests.Menu
 {
     /// <summary>
     /// The values a ranged number can be set to: a grid from 'min', clamped to the range. A value off the grid (e.g.

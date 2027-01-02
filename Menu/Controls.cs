@@ -1,6 +1,5 @@
 using System;
 using BepInEx.Configuration;
-using RebalancedCrests.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -24,9 +23,9 @@ namespace RebalancedCrests.Menu
         protected ConfigEntryBase Entry { get; }
 
         /// <summary>
-        /// The colour of the crest, see <see cref="CrestColor"/>.
+        /// The colour of the page, see <see cref="PageLook"/>.
         /// </summary>
-        internal Color Accent { get; set; } = CrestColor.Default;
+        internal Color Accent { get; set; } = Look.DefaultAccent;
 
         /// <summary>
         /// Left and right do something.
@@ -61,23 +60,34 @@ namespace RebalancedCrests.Menu
         {
         }
 
-        internal static Control Create(ConfigEntryBase entry, RectTransform box, KeyCapture capture)
+        /// <summary>
+        /// The dots of a choice need more height than the other controls.
+        /// </summary>
+        internal static float HeightOf(ConfigEntryBase entry) => SettingValues.Options(entry) != null ? 48f : 40f;
+
+        /// <summary>
+        /// Every type that can be in a config file gets a control. Those without one of their own are typed.
+        /// </summary>
+        internal static Control Create(ConfigEntryBase entry, RectTransform box, KeyboardCapture capture)
         {
-            switch (entry)
+            if (entry is ConfigEntry<bool> toggle)
             {
-                case ConfigEntry<bool> toggle:
-                    return new ToggleControl(toggle, box);
-                case ConfigEntry<int> number when number.Description.AcceptableValues is AcceptableValueRange<int> range:
-                    return new SliderControl(entry, box, new NumberSteps(range.MinValue, range.MaxValue, 1f),
-                        () => number.Value, value => number.Value = Mathf.RoundToInt(value));
-                case ConfigEntry<float> number when number.Description.AcceptableValues is AcceptableValueRange<float> range:
-                    return new SliderControl(entry, box, new NumberSteps(range.MinValue, range.MaxValue),
-                        () => number.Value, value => number.Value = value);
-                case ConfigEntry<KeyboardShortcut> key:
-                    return new KeyControl(key, box, capture);
-                default:
-                    return entry.SettingType.IsEnum ? new ChoiceControl(entry, box) : null;
+                return new ToggleControl(toggle, box);
             }
+
+            if (entry.SettingType == typeof(KeyboardShortcut) || entry.SettingType == typeof(KeyCode))
+            {
+                return new KeyControl(entry, box, capture);
+            }
+
+            var steps = SettingValues.Steps(entry);
+            if (steps != null)
+            {
+                return new SliderControl(entry, box, steps);
+            }
+
+            var options = SettingValues.Options(entry);
+            return options != null ? new ChoiceControl(entry, box, options) : (Control)new TextControl(entry, box, capture);
         }
     }
 
@@ -134,7 +144,7 @@ namespace RebalancedCrests.Menu
     }
 
     /// <summary>
-    /// One of several options, with an arrow on each side and a dot per option below.
+    /// One of several options, with an arrow on each side and a dot per option below, unless there are too many.
     /// </summary>
     internal sealed class ChoiceControl : Control
     {
@@ -142,21 +152,22 @@ namespace RebalancedCrests.Menu
         private const float ArrowSize = 30f;
         private const float DotSize = 6f;
         private const float DotGap = 8f;
+        private const int MostDots = 12;
 
         private readonly Array _values;
         private readonly Text _label;
         private readonly Image[] _dots;
 
-        internal ChoiceControl(ConfigEntryBase entry, RectTransform box) : base(entry)
+        internal ChoiceControl(ConfigEntryBase entry, RectTransform box, Array values) : base(entry)
         {
-            _values = Enum.GetValues(entry.SettingType);
+            _values = values;
             var height = box.sizeDelta.y;
             AddArrow(box, 0f, -1);
             AddArrow(box, Width - ArrowWidth, 1);
             _label = Look.Box("Value", box, ArrowWidth, -3f, Width - 2f * ArrowWidth, height)
-                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
-            _dots = new Image[_values.Length];
-            var left = (Width - _values.Length * DotSize - (_values.Length - 1) * DotGap) / 2f;
+                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter).FitInBox();
+            _dots = new Image[_values.Length <= MostDots ? _values.Length : 0];
+            var left = (Width - _dots.Length * DotSize - (_dots.Length - 1) * DotGap) / 2f;
             for (var i = 0; i < _dots.Length; i++)
             {
                 _dots[i] = Look.Box("Dot", box, left + i * (DotSize + DotGap), height - DotSize - 2f, DotSize, DotSize)
@@ -207,19 +218,14 @@ namespace RebalancedCrests.Menu
         private const float MarkHeight = 18f;
 
         private readonly NumberSteps _steps;
-        private readonly Func<float> _get;
-        private readonly Action<float> _set;
         private readonly RectTransform _fill;
         private readonly Image _fillImage;
         private readonly RectTransform _knob;
         private readonly Text _label;
 
-        internal SliderControl(ConfigEntryBase entry, RectTransform box, NumberSteps steps, Func<float> get, Action<float> set)
-            : base(entry)
+        internal SliderControl(ConfigEntryBase entry, RectTransform box, NumberSteps steps) : base(entry)
         {
             _steps = steps;
-            _get = get;
-            _set = set;
             var height = box.sizeDelta.y;
             var area = Look.Box("Slider", box, 0f, 0f, BarWidth, height);
             area.CatchMouse();
@@ -236,9 +242,11 @@ namespace RebalancedCrests.Menu
             _label = Look.Box("Value", box, BarWidth + 20f, 0f, Width - BarWidth - 20f, height).Label("", FontSize, Look.Bright);
         }
 
+        private float Value => Convert.ToSingle(Entry.BoxedValue);
+
         internal override void Refresh()
         {
-            var x = X(_get());
+            var x = X(Value);
             _fillImage.color = Accent;
             _fill.sizeDelta = new Vector2(Mathf.Max(x, BarHeight), BarHeight);
             _knob.anchoredPosition = new Vector2(x - KnobSize / 2f, _knob.anchoredPosition.y);
@@ -247,18 +255,18 @@ namespace RebalancedCrests.Menu
 
         internal override bool CanUse => false;
 
-        internal override void Step(int direction) => Set(_steps.Next(_get(), direction));
+        internal override void Step(int direction) => Set(_steps.Next(Value, direction));
 
         private void MoveTo(float x) => Set(_steps.Nearest(Share(x)));
 
         private void Set(float value)
         {
-            if (Mathf.Approximately(value, _get()))
+            if (Mathf.Approximately(value, Value))
             {
                 return;
             }
 
-            _set(value);
+            SettingValues.SetNumber(Entry, value);
             Sounds.Change();
         }
 
@@ -271,45 +279,95 @@ namespace RebalancedCrests.Menu
     }
 
     /// <summary>
-    /// A key. Confirm or click it, then press the new key.
+    /// A field that is filled with the keyboard after a click or confirm.
     /// </summary>
-    internal sealed class KeyControl : Control
+    internal abstract class FieldControl : Control
     {
-        private const float KeyWidth = 220f;
+        private readonly float _width;
 
-        private readonly ConfigEntry<KeyboardShortcut> _entry;
-        private readonly KeyCapture _capture;
-        private readonly Text _label;
-
-        internal KeyControl(ConfigEntry<KeyboardShortcut> entry, RectTransform box, KeyCapture capture) : base(entry)
+        protected FieldControl(ConfigEntryBase entry, RectTransform box, KeyboardCapture capture, float width) : base(entry)
         {
-            _entry = entry;
-            _capture = capture;
-            var key = Look.Box("Key", box, 0f, 4f, KeyWidth, box.sizeDelta.y - 8f);
-            key.Fill(Look.Highlight);
-            key.CatchMouse();
-            key.gameObject.AddComponent<MouseArea>().Clicked = Use;
-            _label = Look.Box("Value", key, 0f, 0f, KeyWidth, key.sizeDelta.y)
-                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
+            _width = width;
+            Capture = capture;
+            var field = Look.Box("Field", box, 0f, 4f, _width, box.sizeDelta.y - 8f);
+            field.Fill(Look.Highlight);
+            field.CatchMouse();
+            field.gameObject.AddComponent<MouseArea>().Clicked = Use;
+            Label = Look.Box("Value", field, 8f, 0f, _width - 16f, field.sizeDelta.y)
+                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter).FitInBox();
         }
 
         internal override bool CanStep => false;
 
+        protected KeyboardCapture Capture { get; }
+
+        protected Text Label { get; }
+
         internal override void Refresh()
         {
-            _label.text = SettingText.Display(_entry.Value);
-            _label.color = Look.Bright;
+            Label.text = SettingText.Display(Entry.BoxedValue);
+            Label.color = Look.Bright;
+        }
+    }
+
+    /// <summary>
+    /// A key. Confirm or click it, then press the new key.
+    /// </summary>
+    internal sealed class KeyControl : FieldControl
+    {
+        internal KeyControl(ConfigEntryBase entry, RectTransform box, KeyboardCapture capture) : base(entry, box, capture, 220f)
+        {
         }
 
         internal override void Use()
         {
-            _label.text = "Press a key";
-            _label.color = Accent;
-            _capture.Listen(shortcut =>
+            Label.text = "Press a key";
+            Label.color = Accent;
+            Capture.ListenForKey(shortcut =>
             {
                 if (shortcut.HasValue)
                 {
-                    _entry.Value = shortcut.Value;
+                    Entry.BoxedValue = Entry.SettingType == typeof(KeyCode) ? (object)shortcut.Value.MainKey : shortcut.Value;
+                }
+
+                Refresh();
+            });
+        }
+    }
+
+    /// <summary>
+    /// Anything else, typed as in the config file. Confirm or click it, type, and confirm again.
+    /// </summary>
+    internal sealed class TextControl : FieldControl
+    {
+        private readonly Image _sample;
+
+        internal TextControl(ConfigEntryBase entry, RectTransform box, KeyboardCapture capture)
+            : base(entry, box, capture, entry.SettingType == typeof(Color) ? Width - 48f : Width)
+        {
+            if (entry.SettingType == typeof(Color))
+            {
+                _sample = Look.Box("Colour", box, Width - 32f, 4f, 32f, box.sizeDelta.y - 8f).Fill(Color.clear);
+            }
+        }
+
+        internal override void Refresh()
+        {
+            base.Refresh();
+            if (_sample)
+            {
+                _sample.color = (Color)Entry.BoxedValue;
+            }
+        }
+
+        internal override void Use()
+        {
+            Label.color = Accent;
+            Capture.ListenForText(SettingValues.ToText(Entry), text => Label.text = text + "|", text =>
+            {
+                if (text != null && SettingValues.TrySetText(Entry, text))
+                {
+                    Sounds.Change();
                 }
 
                 Refresh();

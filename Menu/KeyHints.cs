@@ -13,6 +13,8 @@ namespace RebalancedCrests.Menu
     /// </summary>
     internal sealed class KeyHints : MonoBehaviour
     {
+        internal const float Height = 3f * RowHeight;
+
         private const float RowHeight = 40f;
         private const float KeySize = 30f;
         private const float WideKeyWidth = 52f;

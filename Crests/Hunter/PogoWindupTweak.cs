@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Crests.Hunter
 {

@@ -4,6 +4,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using NUnit.Framework;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 
 namespace RebalancedCrests.Tests;
 
@@ -39,7 +40,7 @@ public class SettingTreeTests
     {
         var nodes = SettingTree.Build(Section("Beast")).Single(group => group.Title == "Fury").Nodes;
 
-        Assert.That(nodes.Select(node => new string('>', node.Depth) + SettingText.Change(node.Entry.Definition.Key)), Is.EqualTo(new[]
+        Assert.That(nodes.Select(node => new string('>', node.Depth) + SettingText.Name(node.Entry.Definition.Key)), Is.EqualTo(new[]
         {
             "Flat duration", ">Duration seconds", "Kill heals the rest", "Needle Strike heals more", ">Needle Strike masks",
             "Blink on Hornet before ending", ">Blink seconds", ">Blink speed", ">Blink sound", ">>Heartbeat quiet volume",
@@ -102,6 +103,6 @@ public class SettingTreeTests
     private List<string> Used(string section, string prefix)
     {
         return Section(section).Where(entry => entry.Definition.Key.StartsWith(prefix) && SettingLinks.IsUsed(entry))
-            .Select(entry => SettingText.Change(entry.Definition.Key)).ToList();
+            .Select(entry => SettingText.Name(entry.Definition.Key)).ToList();
     }
 }

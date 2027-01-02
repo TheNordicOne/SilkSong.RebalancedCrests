@@ -8,7 +8,7 @@ namespace RebalancedCrests.Menu
         private static MenuAudioController Player => UIManager.instance ? UIManager.instance.uiAudioPlayer : null;
 
         /// <summary>
-        /// Opening a crest or pressing a button.
+        /// Opening a page or pressing a button.
         /// </summary>
         internal static void Submit()
         {

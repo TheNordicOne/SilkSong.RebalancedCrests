@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Configuration;
-using RebalancedCrests.Core;
 using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Screens;
 using UnityEngine;
@@ -22,9 +20,9 @@ namespace RebalancedCrests.Menu
 
         private readonly SettingsView _view;
 
-        internal SettingsScreen(string title, ConfigFile config, SettingResetKey resetKey) : base(title)
+        internal SettingsScreen(MenuOptions options, SettingResetKey resetKey) : base(options.Title)
         {
-            // Back goes from the settings to the crests first, see GoBack
+            // Back goes from the settings to the list of pages first, see GoBack
             AllowGoBack = false;
             OnGoBack += GoBack;
             var box = Look.Box("Settings", Container.transform, 0f, 0f, Width, Height);
@@ -32,7 +30,7 @@ namespace RebalancedCrests.Menu
             box.pivot = new Vector2(0.5f, 1f);
             box.anchoredPosition = new Vector2(0f, Top);
             box.localScale = Vector3.one * Scale;
-            _view = SettingsView.Create(box, config, resetKey, false);
+            _view = SettingsView.Create(box, options, resetKey, false);
             _view.Left = () => MenuScreenNavigation.GoBack();
             _view.Below = BackButton;
         }

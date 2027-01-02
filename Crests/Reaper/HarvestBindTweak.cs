@@ -2,6 +2,7 @@ using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using RebalancedCrests.Core;
+using RebalancedCrests.Menu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Reaper
