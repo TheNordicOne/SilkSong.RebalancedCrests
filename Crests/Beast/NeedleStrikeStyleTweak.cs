@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
-using GlobalEnums;
 using GlobalSettings;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -217,8 +216,9 @@ namespace RebalancedCrests.Crests.Beast
     /// (<see cref="ReactToEnemyInside"/>).
     /// - Bounce pushes Hornet away from the enemy (<see cref="StrikeBounce"/>). After that she cannot move towards it
     ///   until the last swing. She keeps the leap's upward speed.
-    /// - Stop works like Wanderer's Needle Strike: she flies on at the leap's forward speed, stays at her height and
-    ///   stops at once when an enemy is in front of her, see <see cref="EnemyReached"/>.
+    /// - Stop lets her glide to a halt from the hit on, with the slowdown the game uses in the last swing of every Needle
+    ///   Strike (DecelerateV2 in "Warrior2 Slash"). She does not rise, and she halts before she touches the enemy. After
+    ///   the last swing the game slows her down by itself.
     /// - Chase moves her up to the enemy, see <see cref="Chase"/>. She stays at her height.
     /// The velocity is set in FixedUpdate and repeated in LateUpdate, because the leap's FSM actions set it in Update.
     /// A block (Tinked, ParriedEnemy) is the same for all reactions, see <see cref="Blocked"/>.
@@ -232,14 +232,12 @@ namespace RebalancedCrests.Crests.Beast
             AccessTools.FieldRefAccess<DamageEnemies, HashSet<Collider2D>>("enteredColliders");
 
         /// <summary>
-        /// Zone in front of Hornet's centre in which an enemy stops her. It is the outline of the trigger that stops
-        /// Wanderer's Needle Strike ("Charge Slash Wanderer/Lunge Stopper").
+        /// Share of the speed DecelerateV2 keeps per physics step in "Warrior2 Slash".
         /// </summary>
-        private static readonly Vector2 StopZoneCentre = new Vector2(1.42f, -0.19f);
-        private static readonly Vector2 StopZoneSize = new Vector2(2.72f, 1.78f);
+        private const float SlowdownPerStep = 0.85f;
 
         /// <summary>
-        /// Physics steps a Stop or Chase after the last swing lasts at most.
+        /// Physics steps a Chase after the last swing lasts at most.
         /// </summary>
         private const int StepsAfterLastSwing = 8;
 
@@ -269,8 +267,6 @@ namespace RebalancedCrests.Crests.Beast
         private float _speed;
         private float _awayDirection;
         private Chase _chase;
-        private bool _leaping;
-        private bool _stopped;
 
         /// <summary>
         /// True from release until the swing at the end of the leap.
@@ -321,7 +317,6 @@ namespace RebalancedCrests.Crests.Beast
             _striking = true;
             Holding = true;
             _blocked = false;
-            _leaping = false;
             _firstSwingHit = false;
             _secondSwingHit = false;
             _reaction = null;
@@ -439,8 +434,8 @@ namespace RebalancedCrests.Crests.Beast
         {
             Core.DebugLog.Tweak(Tweak,
                 $"Needle Strike {(Holding ? "first" : "second")} swing hits, {reaction}");
-            _reaction = reaction;
-            _stopped = false;
+            // the game slows her down by itself after the last swing
+            _reaction = reaction == NeedleStrikeHitReaction.Stop && !Holding ? (NeedleStrikeHitReaction?)null : reaction;
             _stepsLeft = StepsAfterLastSwing;
             _speed = _body.linearVelocity.x;
             StrikeBounce.End(_hero);
@@ -449,7 +444,7 @@ namespace RebalancedCrests.Crests.Beast
                 _awayDirection = Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x);
                 StrikeBounce.Begin(_hero, _awayDirection);
             }
-            else if (reaction == NeedleStrikeHitReaction.Chase)
+            else
             {
                 _chase = new Chase(_hero, enemy);
             }
@@ -460,14 +455,13 @@ namespace RebalancedCrests.Crests.Beast
         /// </summary>
         internal void LeapStarted()
         {
-            _leaping = true;
             switch (_reaction)
             {
                 case NeedleStrikeHitReaction.Bounce:
                     KeepAway();
                     break;
                 case NeedleStrikeHitReaction.Stop:
-                    _speed = _stopped ? 0f : _body.linearVelocity.x;
+                    _speed = _chase.SpeedWithoutContact(_body.linearVelocity.x);
                     StrikeBounce.SetVelocity(_body, new Vector2(_speed, 0f));
                     break;
                 case NeedleStrikeHitReaction.Chase:
@@ -515,19 +509,8 @@ namespace RebalancedCrests.Crests.Beast
 
                     return;
                 case NeedleStrikeHitReaction.Stop:
-                    if (!_stopped && EnemyReached())
-                    {
-                        _stopped = true;
-                        _speed = 0f;
-                        Core.DebugLog.Tweak(Tweak, "Needle Strike stops in front of an enemy");
-                    }
-
-                    if (!SetsSpeed)
-                    {
-                        return;
-                    }
-
-                    height = height > 0f ? height / 2f : 0f;
+                    _speed *= SlowdownPerStep;
+                    height = height > 0f ? height * SlowdownPerStep : height;
                     break;
                 case NeedleStrikeHitReaction.Chase:
                     _speed = _chase.NextSpeed(_speed, Holding ? SecondsToLastSwing() : _stepsLeft * Time.fixedDeltaTime);
@@ -536,23 +519,6 @@ namespace RebalancedCrests.Crests.Beast
             }
 
             StrikeBounce.SetVelocity(_body, new Vector2(_speed, height));
-        }
-
-        /// <summary>
-        /// True while Chase or Stop decides Hornet's forward speed. Until Stop reaches an enemy, the game slows her down
-        /// by itself before the leap and after the last swing.
-        /// </summary>
-        private bool SetsSpeed => _reaction == NeedleStrikeHitReaction.Chase
-                                  || (_reaction == NeedleStrikeHitReaction.Stop && (_stopped || (Holding && _leaping)));
-
-        private bool EnemyReached()
-        {
-            var centre = StopZoneCentre;
-            centre.x *= _hero.cState.facingRight ? 1f : -1f;
-            return Physics2D
-                .OverlapBoxAll((Vector2)_hero.transform.position + centre, StopZoneSize, 0f, 1 << (int)PhysLayers.ENEMIES)
-                .Select(inside => inside.GetComponentInParent<HealthManager>())
-                .Any(enemy => enemy && !enemy.GetIsDead());
         }
 
         private float SecondsToLastSwing()
@@ -586,7 +552,7 @@ namespace RebalancedCrests.Crests.Beast
                     KeepAway();
                 }
             }
-            else if (SetsSpeed && (Holding || _hero.controlReqlinquished))
+            else if (_reaction != null && (Holding || _hero.controlReqlinquished))
             {
                 StrikeBounce.SetVelocity(_body, new Vector2(_speed, _body.linearVelocity.y));
             }
@@ -697,6 +663,14 @@ namespace RebalancedCrests.Crests.Beast
         /// Distance still to go.
         /// </summary>
         internal static float Remaining(float gap, float moved) => Mathf.Max(0f, Mathf.Min(gap - Space, MaxDistance - moved));
+
+        /// <summary>
+        /// The leap's forward speed, lowered so that she glides to a halt before she touches the enemy.
+        /// </summary>
+        internal float SpeedWithoutContact(float speed) => speed * ShareWithoutContact(Gap, Mathf.Abs(speed));
+
+        internal static float ShareWithoutContact(float gap, float speed) =>
+            speed > 0f ? Mathf.Clamp01(gap / (speed * SlideSeconds)) : 1f;
 
         /// <param name="speed">Current horizontal speed.</param>
         /// <param name="seconds">Time until she should arrive.</param>
