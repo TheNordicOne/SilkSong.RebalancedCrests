@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using NordicModMenu;
 
 namespace RebalancedCrests.Crests.Reaper
 {
@@ -21,8 +20,7 @@ namespace RebalancedCrests.Crests.Reaper
         {
             Seconds = config.Bind(Crest.Name, "Silk Steal - Duration seconds", 10f,
                 new ConfigDescription("How long Silk Steal lasts. Vanilla: 10 seconds.",
-                    new AcceptableValueRange<float>(1f, 30f)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(1f, 30f)));
             _instance = this;
         }
 

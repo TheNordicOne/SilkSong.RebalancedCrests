@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Wanderer
@@ -45,12 +44,10 @@ namespace RebalancedCrests.Crests.Wanderer
                 + "swipe. Uses the 'Harp Needle Strike - ...' settings.");
             CriticalStrikeHitsToFill = config.Bind(Crest.Name, "Critical Strike - Hits to fill harp", 7,
                 new ConfigDescription("Nail hits on enemies needed to fill the harp.",
-                    new AcceptableValueRange<int>(1, 50)))
-                .OnlyWith(Mode, mode => mode == WandererMode.CriticalStrike);
+                    new AcceptableValueRange<int>(1, 50)));
             HarpNeedleStrikeHitsToFill = config.Bind(Crest.Name, "Harp Needle Strike - Hits to fill harp", 7,
                 new ConfigDescription("Harp strings needed to fill the harp. Each nail hit on an enemy adds one.",
-                    new AcceptableValueRange<int>(1, 50)))
-                .OnlyWith(Mode, mode => mode == WandererMode.HarpNeedleStrike);
+                    new AcceptableValueRange<int>(1, 50)));
             _instance = this;
         }
 

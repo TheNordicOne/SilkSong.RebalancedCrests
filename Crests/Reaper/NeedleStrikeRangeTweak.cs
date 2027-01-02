@@ -1,6 +1,5 @@
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Reaper
@@ -18,8 +17,7 @@ namespace RebalancedCrests.Crests.Reaper
         {
             _scale = config.Bind(Crest.Name, "Needle Strike - Size multiplier", 1.25f,
                 new ConfigDescription("Size multiplier of the Needle Strike. Vanilla: 1.",
-                    new AcceptableValueRange<float>(1f, 2f)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(1f, 2f)));
         }
 
         internal override void Apply(HeroController hero)

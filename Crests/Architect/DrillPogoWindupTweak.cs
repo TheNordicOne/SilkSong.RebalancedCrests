@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Architect
@@ -30,8 +29,7 @@ namespace RebalancedCrests.Crests.Architect
                 new ConfigDescription(
                     "Windup of the Down-slash in seconds. 0 = it hits the moment you release attack. "
                     + $"{VanillaSeconds:0.####} behaves like vanilla.",
-                    new AcceptableValueRange<float>(0f, VanillaSeconds)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(0f, VanillaSeconds)));
         }
 
         private ConfigEntry<float> WindupSeconds { get; }

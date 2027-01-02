@@ -3,7 +3,6 @@ using System.Collections;
 using System.IO;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -35,7 +34,7 @@ namespace RebalancedCrests.Crests.Beast
 
         internal NeedolinPianoTweak(ConfigFile config)
             : base(config, Crest.Beast, "Easter egg - Tamed beast",
-                "Even a beast has a gentle side.", tags: SettingTags.HideDefault)
+                "Even a beast has a gentle side.")
         {
         }
 

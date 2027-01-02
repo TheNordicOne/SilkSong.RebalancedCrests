@@ -5,7 +5,6 @@ using GlobalSettings;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Beast
@@ -77,25 +76,17 @@ namespace RebalancedCrests.Crests.Beast
                 + "Bounce: she is pushed back. "
                 + "Stop: she brakes. "
                 + "Chase: she follows the enemy and stops in front of it, at most 4 units away. "
-                + "If it misses she does the full leap.")
-                .OnlyWith(_style, SwingsTwice);
+                + "If it misses she does the full leap.");
             _afterSecondSwipe = config.Bind(Crest.Name, "Needle Strike - After second swipe", NeedleStrikeHitReaction.Stop,
                 "SwingTwice and StrikeTwice only. What Hornet does when the second swipe hits an enemy. "
                 + "Bounce: she is pushed back. "
                 + "Stop: she brakes. "
-                + "Chase: she follows the enemy and stops in front of it, at most 4 units away.")
-                .OnlyWith(_style, SwingsTwice);
+                + "Chase: she follows the enemy and stops in front of it, at most 4 units away.");
             _damagePercent = config.Bind(Crest.Name, "Needle Strike - Damage per hit", 75,
                 new ConfigDescription(
                     "StrikeTwice only. Damage of each hit in percent of a vanilla Needle Strike, "
                     + "which deals 2.5 times a normal swing.",
-                    new AcceptableValueRange<int>(10, 100)))
-                .OnlyWith(_style, style => style == NeedleStrikeStyle.StrikeTwice);
-        }
-
-        private static bool SwingsTwice(NeedleStrikeStyle style)
-        {
-            return style == NeedleStrikeStyle.SwingTwice || style == NeedleStrikeStyle.StrikeTwice;
+                    new AcceptableValueRange<int>(10, 100)));
         }
 
         private readonly ConfigEntry<NeedleStrikeStyle> _style;

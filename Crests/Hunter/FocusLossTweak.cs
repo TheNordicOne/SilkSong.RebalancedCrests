@@ -4,7 +4,6 @@ using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using NordicModMenu;
 
 namespace RebalancedCrests.Crests.Hunter
 {
@@ -25,8 +24,7 @@ namespace RebalancedCrests.Crests.Hunter
             Amount = config.Bind(Crest.Name, "Focus - Lost per hit", 6,
                 new ConfigDescription(
                     "Focus lost per hit taken, regardless of masks lost or double damage.",
-                    new AcceptableValueRange<int>(0, 18)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<int>(0, 18)));
             _instance = this;
         }
 

@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Shared
@@ -45,8 +44,7 @@ namespace RebalancedCrests.Crests.Shared
                 new ConfigDescription(
                     $"Windup of the {move} in seconds. 0 = it hits the moment you press attack. "
                     + $"Values of {vanillaSeconds:0.####} or more behave like vanilla.",
-                    new AcceptableValueRange<float>(0f, vanillaSeconds)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(0f, vanillaSeconds)));
         }
 
         /// <summary>

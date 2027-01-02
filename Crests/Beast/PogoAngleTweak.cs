@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using HutongGames.PlayMaker.Actions;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Beast
@@ -27,8 +26,7 @@ namespace RebalancedCrests.Crests.Beast
             _angle = config.Bind(Crest.Name, "Down-slash - Angle", 45f,
                 new ConfigDescription(
                     "Launch angle below horizontal in degrees, at the same speed. 45 = like Hunter's pogo. 0 = vanilla.",
-                    new AcceptableValueRange<float>(0f, 90f)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(0f, 90f)));
         }
 
         internal override void Apply(HeroController hero)

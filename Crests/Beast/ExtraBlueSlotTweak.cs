@@ -1,7 +1,6 @@
 using System.Linq;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Beast
@@ -36,8 +35,7 @@ namespace RebalancedCrests.Crests.Beast
         {
             Placement = config.Bind(Crest.Name, "Tool slots - Extra blue slot placement", SlotPlacement.ReplaceYellowSlot,
                 "ReplaceYellowSlot: the left yellow slot becomes blue (it still has to be unlocked). "
-                + "AboveUpSlot: a new, unlocked slot above the Up tool slot.")
-                .OnlyWith(Enabled);
+                + "AboveUpSlot: a new, unlocked slot above the Up tool slot.");
         }
 
         private ConfigEntry<SlotPlacement> Placement { get; }

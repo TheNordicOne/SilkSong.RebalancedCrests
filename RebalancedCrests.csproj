@@ -21,12 +21,8 @@
         <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
     </ItemGroup>
     <ItemGroup>
-        <!-- Its repository has to be next to this one. Building this mod also builds and deploys the menu. -->
-        <ProjectReference Include="../NordicModMenu/NordicModMenu.csproj"/>
-        <EmbeddedResource Include="icon.png"/>
-    </ItemGroup>
-    <ItemGroup>
-        <PluginAsset Include="Sounds/*.ogg"/>
+        <!-- Nordic Mod Menu finds the icon and the json beside the DLL. The mod itself does not need them. -->
+        <PluginAsset Include="Sounds/*.ogg;icon.png;nordicmodmenu.json"/>
     </ItemGroup>
     <Target Name="DeployToGame" AfterTargets="Build" Condition="Exists('$(SilksongFolder)')">
         <Copy SourceFiles="$(TargetPath);@(PluginAsset)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/$(AssemblyName)/"/>

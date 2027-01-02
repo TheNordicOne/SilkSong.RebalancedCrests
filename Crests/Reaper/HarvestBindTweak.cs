@@ -2,7 +2,6 @@ using BepInEx.Configuration;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Reaper
@@ -30,8 +29,7 @@ namespace RebalancedCrests.Crests.Reaper
         {
             SilkCost = config.Bind(Crest.Name, "Bind - Harvest Bind Silk cost", 4,
                 new ConfigDescription("Silk spent on a Harvest Bind. Vanilla bind: 9.",
-                    new AcceptableValueRange<int>(0, 9)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<int>(0, 9)));
         }
 
         private ConfigEntry<int> SilkCost { get; }

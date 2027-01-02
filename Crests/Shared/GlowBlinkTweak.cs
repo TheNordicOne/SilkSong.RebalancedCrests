@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Shared
@@ -37,26 +36,21 @@ namespace RebalancedCrests.Crests.Shared
             _timeLeft = timeLeft;
             BlinkSeconds = config.Bind(crest.Name, $"{mode} - Blink seconds", 3f,
                 new ConfigDescription($"How many seconds before {mode} ends the glow starts blinking.",
-                    new AcceptableValueRange<float>(0.5f, 10f)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(0.5f, 10f)));
             BlinkInterval = config.Bind(crest.Name, $"{mode} - Blink speed", 0.15f,
                 new ConfigDescription("Seconds the glow takes to fade out, and then in, per blink. Lower is faster.",
-                    new AcceptableValueRange<float>(0.05f, 1f)))
-                .OnlyWith(Enabled);
+                    new AcceptableValueRange<float>(0.05f, 1f)));
             if (withSound)
             {
                 BlinkSound = config.Bind(crest.Name, $"{mode} - Blink sound", true,
                     $"The {mode} heartbeat is quiet at first and grows louder while the glow blinks, "
-                    + $"as if Hornet calms down and hears her heart again. Vanilla: it plays at full volume the whole {mode}.")
-                    .OnlyWith(Enabled);
+                    + $"as if Hornet calms down and hears her heart again. Vanilla: it plays at full volume the whole {mode}.");
                 QuietVolume = config.Bind(crest.Name, $"{mode} - Heartbeat quiet volume", 10,
                     new ConfigDescription("Heartbeat volume before the blinking starts, in percent of vanilla.",
-                        new AcceptableValueRange<int>(0, 100)))
-                    .OnlyWith(BlinkSound);
+                        new AcceptableValueRange<int>(0, 100)));
                 EndVolume = config.Bind(crest.Name, $"{mode} - Heartbeat end volume", 100,
                     new ConfigDescription($"Heartbeat volume when {mode} ends, in percent of vanilla.",
-                        new AcceptableValueRange<int>(0, 100)))
-                    .OnlyWith(BlinkSound);
+                        new AcceptableValueRange<int>(0, 100)));
             }
         }
 

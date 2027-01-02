@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
-using NordicModMenu;
 
 namespace RebalancedCrests.Core
 {
@@ -47,7 +46,7 @@ namespace RebalancedCrests.Core
             _preset = config.Bind("General", "Mod - Preset", Preset.Default,
                 new ConfigDescription(
                     "Default: the recommended values. Custom: your own values. Changing any setting switches to Custom, "
-                    + "and switching back to Custom restores them.", null, SettingTags.SkipReset));
+                    + "and switching back to Custom restores them.", null));
             _customPath = Path.ChangeExtension(config.ConfigFilePath, "custom.txt");
         }
 

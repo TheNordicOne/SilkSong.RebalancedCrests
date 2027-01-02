@@ -1,0 +1,85 @@
+{
+  "pages": {
+    "General": {
+      "settings": {
+        "Mod - Preset": { "skipReset": true }
+      }
+    },
+    "Hunter": {
+      "icon": "game:Crest__0013_hunter_lvl2_full",
+      "color": "#EC837A",
+      "settings": {
+        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" },
+        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
+        "Focus - Lost per hit": { "parent": "Focus - Keep some on hit" }
+      }
+    },
+    "Reaper": {
+      "icon": "game:Crest__0000_reaper_sil",
+      "color": "#EC837A",
+      "settings": {
+        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
+        "Needle Strike - Size multiplier": { "parent": "Needle Strike - Bigger" },
+        "Silk Steal - Fragments per hit": { "parent": "Silk Steal - Fixed fragments per hit" },
+        "Silk Steal - Needle Strike fragments per hit": { "parent": "Silk Steal - More Needle Strike fragments" },
+        "Silk Steal - Duration seconds": { "parent": "Silk Steal - Custom duration" },
+        "Silk Steal - Blink seconds": { "parent": "Silk Steal - Blink on Hornet before ending" },
+        "Silk Steal - Blink speed": { "parent": "Silk Steal - Blink on Hornet before ending" },
+        "Bind - Harvest Bind Silk cost": { "parent": "Bind - Harvest Bind on Up" },
+        "Tool slots - Swap locket to the Up skill slot": { "parent": "Tool slots - Up slot holds a silk skill" }
+      }
+    },
+    "Wanderer": {
+      "icon": "game:Crest__0001_wanderer_sil",
+      "color": "#ECCA7A",
+      "settings": {
+        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
+        "Critical Strike - Hits to fill harp": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
+        "Harp Needle Strike - Hits to fill harp": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
+        "Critical Strike - Swipe damage multiplier": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
+        "Critical Strike - Swipe size multiplier": { "parent": "Rework - Mode", "parentValues": ["CriticalStrike"] },
+        "Harp Needle Strike - Swipe damage multiplier": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
+        "Harp Needle Strike - Swipe size multiplier": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
+        "Harp Needle Strike - Silk every Nth hit": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
+        "Harp Needle Strike - Harp charge per strike": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] },
+        "Harp Needle Strike - Swipe gives 1 Silk": { "parent": "Rework - Mode", "parentValues": ["HarpNeedleStrike"] }
+      }
+    },
+    "Beast": {
+      "icon": "game:Crest__0002_warrior_sil",
+      "color": "#EC837A",
+      "settings": {
+        "Run-slash - Windup seconds": { "parent": "Run-slash - Shorter windup" },
+        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" },
+        "Needle Strike - After first swipe": { "parent": "Needle Strike - Style", "parentValues": ["SwingTwice", "StrikeTwice"] },
+        "Needle Strike - After second swipe": { "parent": "Needle Strike - Style", "parentValues": ["SwingTwice", "StrikeTwice"] },
+        "Needle Strike - Damage per hit": { "parent": "Needle Strike - Style", "parentValues": ["StrikeTwice"] },
+        "Down-slash - Angle": { "parent": "Down-slash - Steeper angle" },
+        "Fury - Duration seconds": { "parent": "Fury - Flat duration" },
+        "Fury - Needle Strike masks": { "parent": "Fury - Needle Strike heals more" },
+        "Fury - Blink seconds": { "parent": "Fury - Blink on Hornet before ending" },
+        "Fury - Blink speed": { "parent": "Fury - Blink on Hornet before ending" },
+        "Fury - Blink sound": { "parent": "Fury - Blink on Hornet before ending" },
+        "Fury - Heartbeat quiet volume": { "parent": "Fury - Blink sound" },
+        "Fury - Heartbeat end volume": { "parent": "Fury - Blink sound" },
+        "Tool slots - Extra blue slot placement": { "parent": "Tool slots - Extra blue slot" },
+        "Easter egg - Tamed beast": { "hideDefault": true }
+      }
+    },
+    "Architect": {
+      "icon": "game:Crest__0016_toolmaster_full",
+      "color": "#EC837A",
+      "settings": {
+        "Down-slash - Windup seconds": { "parent": "Down-slash - Shorter windup" }
+      }
+    },
+    "Witch": {
+      "icon": "game:Crest__0006_witch_sil",
+      "color": "#7ADEEC"
+    },
+    "Shaman": {
+      "icon": "game:Crest__0009_spell_full",
+      "color": "#7ADEEC"
+    }
+  }
+}

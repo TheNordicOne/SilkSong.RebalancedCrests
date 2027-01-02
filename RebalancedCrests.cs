@@ -3,7 +3,6 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
-using NordicModMenu;
 using RebalancedCrests.Core;
 using RebalancedCrests.Crests;
 using RebalancedCrests.Crests.Architect;
@@ -19,7 +18,6 @@ using RebalancedCrests.Diagnostics;
 namespace RebalancedCrests
 {
     [BepInPlugin("com.thenordicone.rebalancedcrests", "Rebalanced Crests", "2.1.0")]
-    [BepInDependency(NordicModMenuPlugin.Id)]
     public class RebalancedCrests : BaseUnityPlugin
     {
         private List<Tweak> _tweaks = new List<Tweak>();
@@ -47,7 +45,6 @@ namespace RebalancedCrests
             {
                 Logger.LogInfo($"Patched {method.DeclaringType?.Name}.{method.Name}");
             }
-            NordicMenu.Register(this, CrestMenu.Page);
             Logger.LogInfo("loaded");
         }
 
@@ -102,7 +99,6 @@ namespace RebalancedCrests
                 return;
             }
 
-            CrestMenu.RememberAccents();
             foreach (var tweak in _tweaks)
             {
                 tweak.Apply(hero);
