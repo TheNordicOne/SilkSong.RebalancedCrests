@@ -1,5 +1,7 @@
 using System.Linq;
 using BepInEx.Configuration;
+using GlobalEnums;
+using HarmonyLib;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
 using UnityEngine;
@@ -231,7 +233,8 @@ namespace RebalancedCrests.Crests.Beast
     /// - SwingAtOnce: the Nail Arts FSM is sent FINISHED, which leaves the antic or the leap. A leap that starts after
     ///   that is ended at once (see <see cref="LeapStarted"/>), the hero clip jumps to the strike frame, and the second
     ///   swing plays. Then the push back of Bounce follows.
-    /// The velocity is set in FixedUpdate and LateUpdate, because the leap's FSM actions set it in Update.
+    /// The push itself is done by <see cref="StrikeBounce"/>. The velocity is set in FixedUpdate and LateUpdate,
+    /// because the leap's FSM actions set it in Update.
     /// <see cref="Release"/> (at the usual slash moment) restores the scale, restarts the blade Animators for the second
     /// swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists). The damage share scales each
     /// damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM leaves the leap some other way
@@ -256,11 +259,21 @@ namespace RebalancedCrests.Crests.Beast
         private bool _reacted;
         private bool _blockBounced;
         private bool _pushing;
-        private int _pushStepsLeft;
         private float _awayDirection;
 
-        private void Awake()
+        /// <summary>
+        /// Called from <see cref="Begin"/> instead of Awake, which does not run before the slash is first activated.
+        /// </summary>
+        private void Initialise()
         {
+            if (_damageEnemies != null)
+            {
+                return;
+            }
+
+            _hero = GetComponentInParent<HeroController>(true);
+            _body = _hero.GetComponent<Rigidbody2D>();
+            _animators = GetComponentsInChildren<Animator>(true);
             _damageEnemies = GetComponentsInChildren<DamageEnemies>(true);
             foreach (var damager in _damageEnemies)
             {
@@ -274,9 +287,6 @@ namespace RebalancedCrests.Crests.Beast
                 .Select(damager => damager.GetComponent<Collider2D>())
                 .Where(collider => collider)
                 .ToArray();
-            _animators = GetComponentsInChildren<Animator>(true);
-            _hero = GetComponentInParent<HeroController>();
-            _body = _hero.GetComponent<Rigidbody2D>();
         }
 
         private static NeedleStrikeLeapTweak Tweak => NeedleStrikeLeapTweak.Instance;
@@ -314,12 +324,12 @@ namespace RebalancedCrests.Crests.Beast
         /// </summary>
         internal void Begin(float damageShare, NeedleStrikeLeapTweak.LeapHitReaction reaction)
         {
+            Initialise();
             Holding = true;
             _reaction = reaction;
             _reacted = false;
             _blockBounced = false;
             _pushing = false;
-            _pushStepsLeft = 0;
             Mirror(true);
             _scaled = !Mathf.Approximately(damageShare, 1f);
             for (var i = 0; i < _damageEnemies.Length; i++)
@@ -394,7 +404,7 @@ namespace RebalancedCrests.Crests.Beast
                 return;
             }
 
-            Stop();
+            Move();
             if (_reaction != NeedleStrikeLeapTweak.LeapHitReaction.SwingAtOnce)
             {
                 return;
@@ -413,8 +423,7 @@ namespace RebalancedCrests.Crests.Beast
         private void StartPush()
         {
             _pushing = true;
-            _pushStepsLeft = Mathf.Max(1, Mathf.RoundToInt(Tweak.BounceSeconds.Value / Time.fixedDeltaTime));
-            Move();
+            StrikeBounce.Begin(_hero, _awayDirection, Tweak.BounceSpeed.Value, Tweak.BounceSeconds.Value);
         }
 
         private void Stop()
@@ -422,45 +431,38 @@ namespace RebalancedCrests.Crests.Beast
             var velocity = _body.linearVelocity;
             velocity.x = 0f;
             velocity.y = Mathf.Min(velocity.y, 0f);
-            _body.linearVelocity = velocity;
+            StrikeBounce.SetVelocity(_body, velocity);
         }
 
         /// <summary>
-        /// Applies the reaction to Hornet's velocity for this frame.
+        /// Applies the reaction to Hornet's velocity for this frame. A Bounce keeps the leap's upward speed.
         /// </summary>
         private void Move()
         {
-            if (_pushing)
-            {
-                var velocity = _body.linearVelocity;
-                if (_pushStepsLeft > 0)
-                {
-                    velocity.x = _awayDirection * Tweak.BounceSpeed.Value;
-                }
-                else if (velocity.x * _awayDirection < 0f)
-                {
-                    velocity.x = 0f;
-                }
-
-                _body.linearVelocity = velocity;
-            }
-            else if (_reacted && Holding)
+            if (!_pushing)
             {
                 Stop();
+                return;
+            }
+
+            if (StrikeBounce.Continue(_hero))
+            {
+                return;
+            }
+
+            var velocity = _body.linearVelocity;
+            if (velocity.x * _awayDirection < 0f)
+            {
+                velocity.x = 0f;
+                StrikeBounce.SetVelocity(_body, velocity);
             }
         }
 
         private void FixedUpdate()
         {
-            if (!_reacted || (!Holding && !_pushing))
+            if (_reacted && Holding)
             {
-                return;
-            }
-
-            Move();
-            if (_pushing && _pushStepsLeft > 0 && --_pushStepsLeft == 0 && !Holding)
-            {
-                _pushing = false;
+                Move();
             }
         }
 
@@ -468,11 +470,6 @@ namespace RebalancedCrests.Crests.Beast
         {
             if (!Holding)
             {
-                if (_pushing && _pushStepsLeft > 0)
-                {
-                    Move();
-                }
-
                 return;
             }
 
@@ -505,10 +502,6 @@ namespace RebalancedCrests.Crests.Beast
             {
                 StartPush();
             }
-            else if (!_pushing || _pushStepsLeft == 0)
-            {
-                _pushing = false;
-            }
 
             if (hitAgain)
             {
@@ -529,48 +522,103 @@ namespace RebalancedCrests.Crests.Beast
     }
 
     /// <summary>
-    /// Pushes Hornet back after a blocked StrikeTwice Needle Strike. It lives on the hero, because the slash that was
-    /// blocked is often turned off right away. It sets her horizontal speed in FixedUpdate and LateUpdate (the Nail
-    /// Arts FSM's actions set velocity in Update) for the given seconds.
+    /// Pushes Hornet back after a StrikeTwice Needle Strike hit or was blocked. It lives on the hero, because a
+    /// blocked slash is turned off right away. While the player has control, HeroController.FixedUpdate sets her
+    /// horizontal speed from the movement input, so the push is applied right after it. LateUpdate repeats it,
+    /// because the Nail Arts FSM's actions set velocity in Update. Getting hit, dashing or leaving the room ends it.
     /// </summary>
     internal sealed class StrikeBounce : MonoBehaviour
     {
+        private HeroController _hero;
         private Rigidbody2D _body;
         private float _direction;
         private float _speed;
         private int _stepsLeft;
+        private float _startX;
 
         internal static void Begin(HeroController hero, float direction, float speed, float seconds)
         {
             var bounce = hero.GetComponent<StrikeBounce>() ?? hero.gameObject.AddComponent<StrikeBounce>();
+            bounce._hero = hero;
             bounce._body = hero.GetComponent<Rigidbody2D>();
             bounce._direction = direction;
             bounce._speed = speed;
             bounce._stepsLeft = Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime));
+            bounce._startX = hero.transform.position.x;
             bounce.Push();
         }
 
-        private void Push()
+        /// <summary>
+        /// Applies a running push. Returns false when there is none.
+        /// </summary>
+        internal static bool Continue(HeroController hero)
         {
-            if (_stepsLeft <= 0 || !_body)
+            var bounce = hero.GetComponent<StrikeBounce>();
+            return bounce && bounce.Push();
+        }
+
+        /// <summary>
+        /// Sets Hornet's velocity. During the leap UmbrellaWindObject (glide movement) keeps its own horizontal speed
+        /// and writes it to the body every physics step, so that one is set too.
+        /// </summary>
+        internal static void SetVelocity(Rigidbody2D body, Vector2 velocity)
+        {
+            body.linearVelocity = velocity;
+            var glide = body.GetComponent<UmbrellaWindObject>();
+            if (glide && glide.IsActive)
             {
-                return;
+                glide.SelfXSpeed = velocity.x;
+            }
+        }
+
+        private bool Push()
+        {
+            if (_stepsLeft <= 0)
+            {
+                return false;
+            }
+
+            var state = _hero.cState;
+            if (_hero.hero_state == ActorStates.no_input || state.dashing || state.transitioning || state.dead)
+            {
+                _stepsLeft = 0;
+                return false;
             }
 
             var velocity = _body.linearVelocity;
             velocity.x = _direction * _speed;
-            _body.linearVelocity = velocity;
+            SetVelocity(_body, velocity);
+            return true;
         }
 
-        private void FixedUpdate()
+        private void Step()
         {
-            Push();
-            if (_stepsLeft > 0)
+            if (Push())
             {
                 _stepsLeft--;
+            }
+            else if (!float.IsNaN(_startX))
+            {
+                var distance = (_hero.transform.position.x - _startX) * _direction;
+                Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, $"Needle Strike bounce moved Hornet back {distance:0.00}");
+                _startX = float.NaN;
             }
         }
 
         private void LateUpdate() => Push();
+
+        [HarmonyPatch(typeof(HeroController), "FixedUpdate")]
+        private static class AfterHeroMovement
+        {
+            [HarmonyPostfix]
+            private static void Postfix(HeroController __instance)
+            {
+                var bounce = __instance.GetComponent<StrikeBounce>();
+                if (bounce)
+                {
+                    bounce.Step();
+                }
+            }
+        }
     }
 }
