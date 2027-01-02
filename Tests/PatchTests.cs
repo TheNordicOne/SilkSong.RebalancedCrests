@@ -32,4 +32,15 @@ public class PatchTests
 
         Assert.That(patches?.Postfixes.Select(patch => patch.owner), Does.Contain("tests"));
     }
+
+    /// <summary>
+    /// The second StrikeTwice swing reads this private field to hit enemies that stayed inside the blade.
+    /// </summary>
+    [Test]
+    public void DamageEnemiesTracksTheCollidersInside()
+    {
+        var field = AccessTools.Field(typeof(DamageEnemies), "enteredColliders");
+
+        Assert.That(field?.FieldType, Is.EqualTo(typeof(System.Collections.Generic.HashSet<UnityEngine.Collider2D>)));
+    }
 }

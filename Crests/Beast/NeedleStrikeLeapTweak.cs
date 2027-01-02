@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BepInEx.Configuration;
@@ -237,13 +238,16 @@ namespace RebalancedCrests.Crests.Beast
     /// The push itself is done by <see cref="StrikeBounce"/>. The velocity is set in FixedUpdate and LateUpdate,
     /// because the leap's FSM actions set it in Update.
     /// <see cref="Release"/> (at the usual slash moment) restores the scale, restarts the blade Animators for the second
-    /// swing and, for two hits, clears the damagers' hit memory (DamageEnemies.ClearLists). The damage share scales each
+    /// swing and, for two hits, clears the damagers' hit memory (<see cref="ForgetHits"/>). The damage share scales each
     /// damager's nailDamageMultiplier until the slash is turned off. If the Nail Arts FSM leaves the leap some other way
     /// (e.g. Hornet is hit), the slash is turned off.
     /// </summary>
     internal sealed class HeldSlash : MonoBehaviour
     {
         private const int StrikeFrame = 4;
+
+        private static readonly AccessTools.FieldRef<DamageEnemies, HashSet<Collider2D>> InsideColliders =
+            AccessTools.FieldRefAccess<DamageEnemies, HashSet<Collider2D>>("enteredColliders");
 
         internal Fsm Fsm;
         internal bool Holding;
@@ -369,9 +373,26 @@ namespace RebalancedCrests.Crests.Beast
             transform.localScale = scale;
         }
 
+        /// <summary>
+        /// Clears whom a damager has hit. ClearLists also forgets which colliders are inside it, and an enemy that
+        /// stays inside causes no new OnTriggerEnter2D, so those are put back.
+        /// </summary>
+        private static void ForgetHits(DamageEnemies damager)
+        {
+            var inside = InsideColliders(damager);
+            var stillInside = inside.ToArray();
+            damager.ClearLists();
+            inside.UnionWith(stillInside);
+        }
+
         /// <param name="enemy">The enemy hit.</param>
         private void React(GameObject enemy)
         {
+            if (!Holding && enemy)
+            {
+                Core.DebugLog.Tweak(Tweak, "Needle Strike second swing hits");
+            }
+
             if (!Holding || _reacted || !enemy)
             {
                 return;
@@ -508,7 +529,7 @@ namespace RebalancedCrests.Crests.Beast
             {
                 foreach (var damager in _damageEnemies)
                 {
-                    damager.ClearLists();
+                    ForgetHits(damager);
                 }
             }
 
