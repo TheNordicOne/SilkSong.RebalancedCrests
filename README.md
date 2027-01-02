@@ -6,7 +6,7 @@ Rebalanced Crests with several tweaks and some new mechanics.
 
 This mod has no menu of its own. Install [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) as well, and you can change every setting in the game:
 
-![The settings of the Beast crest in Nordic Mod Menu](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
+[<img src="https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg" alt="The settings of the Beast crest in Nordic Mod Menu" width="500">](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
 
 *Rebalanced Crests in Nordic Mod Menu, a separate mod*
 
