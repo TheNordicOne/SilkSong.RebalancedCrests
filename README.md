@@ -1,6 +1,8 @@
 # Rebalanced Crests
 
-Rebalanced Crests with several tweaks and some new mechanics. 
+Rebalanced Crests with several tweaks and some new mechanics.
+
+**Recommended:** install [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) too. It lets you change every setting of this mod in the game, even while playing. The mod also works without it.
 
 ## Description
 
@@ -12,10 +14,10 @@ It implements all the proposed changes as best as possible, while keeping everyt
 - **Hunter:** faster pogo and run-slash, no Needle Strike pushback, upgraded crest keeps some focus when hit
 - **Reaper:** up-slash in front, faster run-slash, bigger Needle Strike, instant pogo, better Silk Steal, new Harvest Bind, second silk skill slot
 - **Wanderer:** faster run-slash, and two reworks to pick from: Critical Strike harp with a single-swipe Needle Strike, or a harp that turns the multi-hit Needle Strike into a critical swipe
-- **Beast:** Run-slash without windup, Needle Strike without the leap, a steeper pogo, a simpler and more forgiving fury mode, a blue tool slot
+- **Beast:** faster run-slash, faster and steeper pogo, a Needle Strike that hits twice, more forgiving fury, a blue tool slot
 - **Architect:** optional faster pogo (off by default)
 
-All settings are in the game's menu under **Options → Mods → Rebalanced Crests** (from the main menu or the pause menu), with one page per crest and move. Select a setting and press R / Backspace (controller: X / Square) to reset it, or use "Reset to default" at the bottom of a page of settings to reset that page. Under General, the preset `Default` sets everything to the recommended values. Changing any setting switches to `Custom`, and switching back to `Custom` restores your own values. With a BepInEx configuration manager installed, F1 opens the same settings.
+![The settings of the Beast crest in Nordic Mod Menu](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
 
 ## Artwork
 
@@ -25,26 +27,44 @@ The icon for this mod was created by @acheofslowdecay.
 
 The easiest way is to install it from Thunderstore with a mod manager like r2modman or Gale.
 
-For a manual install you will need to have the BepInEx mod loader and [ModMenu](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) (with its dependencies) installed. Check out
+For a manual install you will need to have the BepInEx mod loader installed. Check out
 the [installation instructions on the official website](https://docs.bepinex.dev/articles/user_guide/installation/index.html).
-Once you got it installed, download this mod and unpack the zip into
+Once you got it installed, download this mod and look into the zip:
 
-```
-\steamapps\common\Hollow Knight Silksong
-```
+- If it has a folder called `BepInEx`, unpack the zip into `Hollow Knight Silksong`.
+- If it has a folder called `plugins`, copy what is inside that folder into `Hollow Knight Silksong/BepInEx/plugins/RebalancedCrests`.
+
+## Settings
+
+Every change can be turned off and tuned individually. Every crest has its own section, and settings are named `<Move> - <Change>`, so everything about one move sits together.
+
+| Where | How |
+|---|---|
+| [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) (recommended) | Choose **Mods** in the main menu or the pause menu, or press F4 while playing |
+| [ModMenu](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) | Works too, but it is one long list that does not show which crest a setting belongs to |
+| A BepInEx configuration manager | Press F1 |
+| Without any menu | Edit `BepInEx/config/com.thenordicone.rebalancedcrests.cfg` |
+
+Two settings under `General` are for the whole mod:
+
+- `Mod - Enable tweaks` turns all changes on or off at once.
+- `Mod - Preset` sets everything to the recommended values with `Default`. Changing any setting switches to `Custom`, and switching back to `Custom` restores your own values.
 
 ## Main features
 
-Every change can be toggled and tuned individually, in the in-game menu or in the config file
-(`BepInEx/config/com.thenordicone.rebalancedcrests.cfg`), with one section per crest. `General` → `Mod - Enable tweaks` turns all of them off at once. Settings are named `<Move> - <Change>`, so everything about one move sits together.
+Click a crest to see all of its changes, the settings for them and how it works in vanilla.
 
-### All crests
+<details>
+<summary><b>All crests</b></summary>
 
 | Change | Config | Vanilla |
 |---|---|---|
 | Dash, glide (Drifter's Cloak) and double jump are not blocked during and right after an attack | `Attacking - Allow dash, glide and double jump` (every crest) | blocked for the attack's recovery time (Reaper: 0.3 s) |
 
-### Hunter
+</details>
+
+<details>
+<summary><b>Hunter</b></summary>
 
 | Change | Config | Vanilla |
 |---|---|---|
@@ -53,7 +73,10 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | Needle Strike no longer pushes Hornet backwards | `Needle Strike - No pushback` | pushed back |
 | Upgraded Hunter crest loses only some focus per hit taken | `Focus - Keep some on hit`, `Focus - Lost per hit` (default 6) | all focus lost |
 
-### Reaper
+</details>
+
+<details>
+<summary><b>Reaper</b></summary>
 
 | Change | Config | Vanilla |
 |---|---|---|
@@ -70,7 +93,10 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | The Up tool slot holds a silk skill instead of a red tool. Up + skill uses it (a red tool equipped there is unequipped) | `Tool slots - Up slot holds a silk skill` | red tool slot |
 | The Memory Locket lock moves to the Up silk skill slot and the Down red tool slot is free, so the number of lockets stays the same (a locket already used on the Down slot unlocks the Up slot) | `Tool slots - Swap locket to the Up skill slot` | Down slot needs the locket |
 
-### Wanderer
+</details>
+
+<details>
+<summary><b>Wanderer</b></summary>
 
 | Change | Config | Vanilla |
 |---|---|---|
@@ -95,7 +121,10 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | The full-harp swipe gives 1 Silk | `Harp Needle Strike - Swipe gives 1 Silk` | no swipe |
 | Size and damage of the swipe | `Harp Needle Strike - Swipe damage multiplier` (default 1), `Harp Needle Strike - Swipe size multiplier` (default 1.5) | no swipe |
 
-### Beast
+</details>
+
+<details>
+<summary><b>Beast</b></summary>
 
 | Change | Config | Vanilla |
 |---|---|---|
@@ -109,6 +138,17 @@ Every change can be toggled and tuned individually, in the in-game menu or in th
 | The glow around Hornet fades in and out during the last seconds of fury, like Reaper's Silk Steal. The heartbeat is quiet at first and grows louder while the glow blinks | `Fury - Blink on Hornet before ending`, `Fury - Blink seconds` (default 3), `Fury - Blink speed` (default 0.15), `Fury - Blink sound` (default on), `Fury - Heartbeat quiet volume` (default 10), `Fury - Heartbeat end volume` (default 100) | the glow stays until fury ends |
 | Blue tool slot: replaces the left yellow slot (still has to be unlocked), or a new unlocked slot above the Up tool slot | `Tool slots - Extra blue slot`, `Tool slots - Extra blue slot placement` (default ReplaceYellowSlot) | no blue slot |
 
+</details>
+
+<details>
+<summary><b>Architect</b></summary>
+
+| Change | Config | Vanilla |
+|---|---|---|
+| Down-slash (pogo) has no windup. Holding attack still charges it. This is off by default | `Down-slash - Shorter windup` (default off), `Down-slash - Windup seconds` (default 0) | 0.2119 s windup |
+
+</details>
+
 ## Requirements
 
-[ModMenu](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) is required. It provides the in-game settings menu. A mod manager installs it (and its dependencies) automatically. A BepInEx configuration manager is optional (F1).
+Only BepInEx. A mod manager installs it automatically.
