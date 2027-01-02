@@ -102,6 +102,7 @@ namespace RebalancedCrests
                 return;
             }
 
+            CrestMenu.RememberAccents();
             foreach (var tweak in _tweaks)
             {
                 tweak.Apply(hero);

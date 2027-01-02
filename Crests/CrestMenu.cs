@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using GlobalSettings;
 using NordicModMenu;
@@ -13,6 +14,23 @@ namespace RebalancedCrests.Crests
         private static readonly ToolItemType[] Kinds = { ToolItemType.Red, ToolItemType.Blue, ToolItemType.Yellow };
 
         internal static ModPage Page => new ModPage { Icon = MenuIcon.FromResource("icon.png"), LookOf = LookOf };
+
+        private static readonly Dictionary<string, Color> Accents = new Dictionary<string, Color>();
+
+        /// <summary>
+        /// Has to be called before the tweaks change the slots, so the colours always follow the vanilla slots.
+        /// </summary>
+        internal static void RememberAccents()
+        {
+            foreach (var crest in Crest.All)
+            {
+                var toolCrest = ToolItemManager.GetCrestByName(crest.Id);
+                if (toolCrest)
+                {
+                    Accent(toolCrest);
+                }
+            }
+        }
 
         private static PageLook LookOf(string section)
         {
@@ -36,8 +54,14 @@ namespace RebalancedCrests.Crests
         /// </summary>
         private static Color Accent(ToolCrest crest)
         {
-            // OrderBy keeps the order of equal elements
-            return UI.GetToolTypeColor(Kinds.OrderByDescending(kind => crest.Slots.Count(slot => slot.Type == kind)).First());
+            if (!Accents.TryGetValue(crest.name, out var accent))
+            {
+                // OrderBy keeps the order of equal elements
+                accent = UI.GetToolTypeColor(Kinds.OrderByDescending(kind => crest.Slots.Count(slot => slot.Type == kind)).First());
+                Accents[crest.name] = accent;
+            }
+
+            return accent;
         }
     }
 }
