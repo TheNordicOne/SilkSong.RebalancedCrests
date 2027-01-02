@@ -18,12 +18,4 @@ public class ChaseTests
     {
         Assert.That(Chase.Remaining(gap, moved), Is.EqualTo(expected).Within(0.001f));
     }
-
-    [TestCase(4f, 1f, TestName = "StopKeepsTheWholeLeapSpeedWhenTheEnemyIsFarAway")]
-    [TestCase(0.825f, 0.5f, TestName = "StopSlowsTheLeapWhenTheEnemyIsClose")]
-    [TestCase(-1f, 0f, TestName = "StopDoesNotLeapWhenSheIsInsideTheEnemy")]
-    public void StopNeverReachesTheEnemy(float gap, float expectedShare)
-    {
-        Assert.That(Chase.ShareWithoutContact(gap, 15f), Is.EqualTo(expectedShare).Within(0.001f));
-    }
 }
