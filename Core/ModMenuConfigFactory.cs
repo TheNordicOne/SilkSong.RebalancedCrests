@@ -22,6 +22,11 @@ namespace RebalancedCrests.Core
     /// </summary>
     internal sealed class ModMenuConfigFactory : ConfigEntryFactory
     {
+        /// <summary>
+        /// Config tag for settings whose description does not mention the default.
+        /// </summary>
+        internal const string HideDefaultTag = "RebalancedCrests.HideDefault";
+
         private const string MoveSeparator = " - ";
         private const string SentenceEnd = ". ";
         private const int MaxFloatSteps = 30;
@@ -114,8 +119,7 @@ namespace RebalancedCrests.Core
                 }
 
                 SetText(element, "LabelText", Change(entry.Definition.Key));
-                SetText(element, "DescriptionText",
-                    $"{FirstSentence(entry.Description.Description)} Default: {Display(entry.DefaultValue)}.");
+                SetText(element, "DescriptionText", Description(entry));
                 if (element is SelectableElement selectable)
                 {
                     _resetKey.Register(selectable.SelectableComponent.gameObject, entry);
@@ -123,6 +127,14 @@ namespace RebalancedCrests.Core
 
                 yield return element;
             }
+        }
+
+        private static string Description(ConfigEntryBase entry)
+        {
+            var sentence = FirstSentence(entry.Description.Description);
+            return entry.Description.Tags.Contains(HideDefaultTag)
+                ? sentence
+                : $"{sentence} Default: {Display(entry.DefaultValue)}.";
         }
 
         private static void SetText(MenuElement element, string field, string text)

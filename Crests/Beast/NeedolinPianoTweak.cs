@@ -34,7 +34,7 @@ namespace RebalancedCrests.Crests.Beast
 
         internal NeedolinPianoTweak(ConfigFile config)
             : base(config, Crest.Beast, "Easter egg - Tamed beast",
-                "Even a beast has a gentle side.")
+                "Even a beast has a gentle side.", tags: ModMenuConfigFactory.HideDefaultTag)
         {
         }
 

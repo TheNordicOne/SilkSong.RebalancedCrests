@@ -11,10 +11,12 @@ namespace RebalancedCrests.Core
     /// </summary>
     internal abstract class Tweak
     {
-        protected Tweak(ConfigFile config, Crest crest, string key, string description, bool enabledByDefault = true)
+        protected Tweak(ConfigFile config, Crest crest, string key, string description, bool enabledByDefault = true,
+            params object[] tags)
         {
             Crest = crest;
-            Enabled = config.Bind(crest.Name, key, enabledByDefault, description);
+            Enabled = config.Bind(crest.Name, key, enabledByDefault,
+                new ConfigDescription(description, null, tags));
         }
 
         /// <summary>
