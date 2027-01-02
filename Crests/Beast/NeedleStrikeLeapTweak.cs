@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Text;
 using BepInEx.Configuration;
-using GlobalEnums;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
@@ -587,10 +586,12 @@ namespace RebalancedCrests.Crests.Beast
             }
 
             var state = _hero.cState;
-            if (_hero.hero_state == ActorStates.no_input || state.dashing || state.transitioning || state.dead)
+            // hero_state no_input does not mean she was hit: the Needle Strike itself puts her in it.
+            if (state.recoilFrozen || state.recoiling || state.hazardDeath || state.hazardRespawning
+                || state.dashing || state.transitioning || state.dead)
             {
                 _stepsLeft = 0;
-                _trace.Append($" ended by {_hero.hero_state}, dashing {state.dashing}, transitioning {state.transitioning}, dead {state.dead}");
+                _trace.Append($" ended early, hit {state.recoilFrozen || state.recoiling}, dashing {state.dashing}, transitioning {state.transitioning}");
                 return false;
             }
 
