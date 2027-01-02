@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Shared

@@ -3,6 +3,7 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
+using NordicModMenu;
 using RebalancedCrests.Core;
 using RebalancedCrests.Crests;
 using RebalancedCrests.Crests.Architect;
@@ -11,31 +12,22 @@ using RebalancedCrests.Crests.Hunter;
 using RebalancedCrests.Crests.Reaper;
 using RebalancedCrests.Crests.Wanderer;
 using RebalancedCrests.Crests.Shared;
-using RebalancedCrests.Menu;
 #if DEBUG
 using RebalancedCrests.Diagnostics;
 #endif
-using Silksong.ModMenu;
-using Silksong.ModMenu.Elements;
-using Silksong.ModMenu.Plugin;
-using Silksong.ModMenu.Screens;
 
 namespace RebalancedCrests
 {
     [BepInPlugin("com.thenordicone.rebalancedcrests", "Rebalanced Crests", "2.1.0")]
-    [BepInDependency(ModMenuPlugin.Id)]
-    public class RebalancedCrests : BaseUnityPlugin, IModMenuCustomElement
+    [BepInDependency(NordicModMenuPlugin.Id)]
+    public class RebalancedCrests : BaseUnityPlugin
     {
         private List<Tweak> _tweaks = new List<Tweak>();
-        private SettingResetKey _resetKey;
-        private CustomMenu _customMenu;
 
         private void Awake()
         {
-            _resetKey = gameObject.AddComponent<SettingResetKey>();
             Tweak.BindGeneral(Config);
             var presets = new Presets(Config);
-            var menuOptions = CrestMenu.Bind(Config, Info.Metadata.Name);
             _tweaks = CreateTweaks(Config);
             var needolinPiano = _tweaks.OfType<NeedolinPianoTweak>().Single();
             StartCoroutine(needolinPiano.Load(System.IO.Path.GetDirectoryName(Info.Location)));
@@ -55,7 +47,7 @@ namespace RebalancedCrests
             {
                 Logger.LogInfo($"Patched {method.DeclaringType?.Name}.{method.Name}");
             }
-            _customMenu = new CustomMenu(gameObject, menuOptions);
+            NordicMenu.Register(this, CrestMenu.Page);
             Logger.LogInfo("loaded");
         }
 
@@ -101,15 +93,6 @@ namespace RebalancedCrests
 
             tweaks.Add(new DrillPogoWindupTweak(config));
             return tweaks;
-        }
-
-        public SelectableElement BuildCustomElement()
-        {
-            var name = Info.Metadata.Name;
-            var menu = new ModMenuConfigFactory(_resetKey).BuildMenu(name, Config);
-            var entry = new TextButton(name) { OnSubmit = () => MenuScreenNavigation.Show(menu) };
-            _customMenu.SetModsEntry(entry);
-            return entry;
         }
 
         private void ApplyTweaks(HeroController hero)

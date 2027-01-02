@@ -4,7 +4,7 @@ using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 
 namespace RebalancedCrests.Crests.Hunter
 {

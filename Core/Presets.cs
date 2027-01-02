@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 
 namespace RebalancedCrests.Core
 {

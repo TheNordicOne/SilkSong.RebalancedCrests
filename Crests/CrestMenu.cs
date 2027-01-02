@@ -1,28 +1,18 @@
 using System.Linq;
-using BepInEx.Configuration;
 using GlobalSettings;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests
 {
     /// <summary>
-    /// What the custom menu shows for this mod: its settings, and the picture and colour of every crest.
+    /// How Nordic Mod Menu shows this mod: with its icon, and the picture and colour of every crest.
     /// </summary>
     internal static class CrestMenu
     {
         private static readonly ToolItemType[] Kinds = { ToolItemType.Red, ToolItemType.Blue, ToolItemType.Yellow };
 
-        internal static MenuOptions Bind(ConfigFile config, string title)
-        {
-            var enabled = config.Bind("General", "Mod - Custom menu", false,
-                new ConfigDescription("Show this mod's own menu directly under Options instead of its entry under Mods.",
-                    null, SettingTags.SkipReset));
-            var key = config.Bind("General", "Mod - Custom menu key", new KeyboardShortcut(KeyCode.F4),
-                    "Opens and closes the custom menu while playing. It is used with the mouse.")
-                .OnlyWith(enabled);
-            return new MenuOptions { Title = title, Config = config, Enabled = enabled, PanelKey = key, LookOf = LookOf };
-        }
+        internal static ModPage Page => new ModPage { Icon = MenuIcon.FromResource("icon.png"), LookOf = LookOf };
 
         private static PageLook LookOf(string section)
         {
@@ -35,7 +25,7 @@ namespace RebalancedCrests.Crests
 
             return new PageLook
             {
-                Icon = toolCrest.CrestSilhouette ? toolCrest.CrestSilhouette : toolCrest.CrestSprite,
+                Icon = MenuIcon.FromGame(() => toolCrest.CrestSilhouette ? toolCrest.CrestSilhouette : toolCrest.CrestSprite),
                 Accent = Accent(toolCrest),
             };
         }

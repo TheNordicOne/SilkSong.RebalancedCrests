@@ -15,8 +15,9 @@
         <PackageReference Include="Mono.Cecil" Version="0.11.6"/>
     </ItemGroup>
     <ItemGroup>
-        <!-- No SilksongFolder, so running the tests does not deploy the mod to the game -->
+        <!-- No SilksongFolder, so running the tests does not deploy the mods to the game -->
         <ProjectReference Include="../RebalancedCrests.csproj" AdditionalProperties="SilksongFolder=none"/>
+        <ProjectReference Include="../../NordicModMenu/NordicModMenu.csproj" AdditionalProperties="SilksongFolder=none"/>
         <!-- Compile only. GameAssemblyLoader loads them at runtime. -->
         <Reference Include="$(GameAssemblies)/Assembly-CSharp.dll" Private="false"/>
         <Reference Include="$(GameAssemblies)/PlayMaker.dll" Private="false"/>

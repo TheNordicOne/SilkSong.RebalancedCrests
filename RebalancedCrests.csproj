@@ -12,7 +12,6 @@
         <PackageReference Include="BepInEx.Core" Version="5.4.21"/>
         <PackageReference Include="HarmonyX" Version="2.9.0"/>
         <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile"/>
-        <PackageReference Include="Silksong.ModMenu" Version="1.0.0"/>
         <PackageReference Include="Silksong.GameLibs" Version="1.2.0-silksong1.0.30000" PrivateAssets="all"/>
     </ItemGroup>
     <ItemGroup>
@@ -20,6 +19,11 @@
         <!-- The debug settings only exist in debug builds -->
         <Compile Remove="Diagnostics/**" Condition="'$(Configuration)' == 'Release'"/>
         <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Its repository has to be next to this one. Building this mod also builds and deploys the menu. -->
+        <ProjectReference Include="../NordicModMenu/NordicModMenu.csproj"/>
+        <EmbeddedResource Include="icon.png"/>
     </ItemGroup>
     <ItemGroup>
         <PluginAsset Include="Sounds/*.ogg"/>

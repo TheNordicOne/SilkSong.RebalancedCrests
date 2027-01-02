@@ -1,6 +1,6 @@
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 
 namespace RebalancedCrests.Crests.Hunter
 {

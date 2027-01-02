@@ -4,12 +4,12 @@ using System.Linq;
 using BepInEx.Configuration;
 using NUnit.Framework;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 
 namespace RebalancedCrests.Tests;
 
 /// <summary>
-/// What the custom menu shows for the real settings of the mod.
+/// What the menu shows for the real settings of the mod.
 /// </summary>
 public class SettingTreeTests
 {

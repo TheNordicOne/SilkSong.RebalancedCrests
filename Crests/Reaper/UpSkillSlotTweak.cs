@@ -2,7 +2,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 
 namespace RebalancedCrests.Crests.Reaper
 {

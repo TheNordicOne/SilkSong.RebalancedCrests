@@ -1,7 +1,7 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Wanderer

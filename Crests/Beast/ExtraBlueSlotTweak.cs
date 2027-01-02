@@ -1,7 +1,7 @@
 using System.Linq;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 using UnityEngine;
 
 namespace RebalancedCrests.Crests.Beast

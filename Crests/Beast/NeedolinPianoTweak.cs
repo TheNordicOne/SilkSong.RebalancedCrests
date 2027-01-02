@@ -3,7 +3,7 @@ using System.Collections;
 using System.IO;
 using BepInEx.Configuration;
 using RebalancedCrests.Core;
-using RebalancedCrests.Menu;
+using NordicModMenu;
 using UnityEngine;
 using UnityEngine.Networking;
 
