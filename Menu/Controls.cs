@@ -23,6 +23,16 @@ namespace RebalancedCrests.Menu
 
         protected ConfigEntryBase Entry { get; }
 
+        /// <summary>
+        /// The colour of the crest, see <see cref="CrestColor"/>.
+        /// </summary>
+        internal Color Accent { get; set; } = CrestColor.Default;
+
+        /// <summary>
+        /// Left and right do something.
+        /// </summary>
+        internal virtual bool CanStep => true;
+
         internal abstract void Refresh();
 
         /// <summary>
@@ -93,7 +103,7 @@ namespace RebalancedCrests.Menu
         internal override void Refresh()
         {
             var on = _entry.Value;
-            _track.color = on ? Look.Accent : Look.Faint;
+            _track.color = on ? Accent : Look.Faint;
             _knob.color = on ? Look.Bright : Look.Dim;
             _knob.rectTransform.anchoredPosition = new Vector2(on ? TrackWidth - KnobSize - Gap : Gap, -Gap);
             _label.text = SettingText.Display(on);
@@ -123,7 +133,8 @@ namespace RebalancedCrests.Menu
     /// </summary>
     internal sealed class ChoiceControl : Control
     {
-        private const float ArrowWidth = 44f;
+        private const float ArrowWidth = 48f;
+        private const float ArrowSize = 30f;
         private const float DotSize = 6f;
         private const float DotGap = 8f;
 
@@ -135,8 +146,8 @@ namespace RebalancedCrests.Menu
         {
             _values = Enum.GetValues(entry.SettingType);
             var height = box.sizeDelta.y;
-            AddArrow(box, 0f, "<", -1);
-            AddArrow(box, Width - ArrowWidth, ">", 1);
+            AddArrow(box, 0f, -1);
+            AddArrow(box, Width - ArrowWidth, 1);
             _label = Look.Box("Value", box, ArrowWidth, -3f, Width - 2f * ArrowWidth, height)
                 .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
             _dots = new Image[_values.Length];
@@ -155,7 +166,7 @@ namespace RebalancedCrests.Menu
             _label.text = SettingText.Display(Entry.BoxedValue);
             for (var i = 0; i < _dots.Length; i++)
             {
-                _dots[i].color = i == Index ? Look.Accent : Look.Faint;
+                _dots[i].color = i == Index ? Accent : Look.Faint;
             }
         }
 
@@ -167,11 +178,15 @@ namespace RebalancedCrests.Menu
 
         internal override void Use() => Step(1);
 
-        private void AddArrow(RectTransform box, float x, string arrow, int direction)
+        private void AddArrow(RectTransform box, float x, int direction)
         {
             var area = Look.Box("Arrow", box, x, 0f, ArrowWidth, box.sizeDelta.y);
             area.CatchMouse();
-            Look.Box("Text", area, 0f, 0f, ArrowWidth, area.sizeDelta.y).Label(arrow, 30, Look.Bright, TextAnchor.MiddleCenter);
+            var picture = Look.Box("Picture", area, 0f, 0f, ArrowSize, ArrowSize);
+            picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0.5f, 0.5f);
+            picture.anchoredPosition = Vector2.zero;
+            picture.localScale = new Vector3(-direction, 1f, 1f);
+            picture.Fill(Look.Bright, Look.Arrow).preserveAspect = true;
             area.gameObject.AddComponent<MouseArea>().Clicked = () => Step(direction);
         }
     }
@@ -190,6 +205,7 @@ namespace RebalancedCrests.Menu
         private readonly Func<float> _get;
         private readonly Action<float> _set;
         private readonly RectTransform _fill;
+        private readonly Image _fillImage;
         private readonly RectTransform _knob;
         private readonly Text _label;
 
@@ -207,7 +223,7 @@ namespace RebalancedCrests.Menu
             var top = (height - BarHeight) / 2f;
             Look.Box("Bar", area, 0f, top, BarWidth, BarHeight).Fill(Look.Faint, Look.Pill);
             _fill = Look.Box("Fill", area, 0f, top, BarHeight, BarHeight);
-            _fill.Fill(Look.Accent, Look.Pill);
+            _fillImage = _fill.Fill(Accent, Look.Pill);
             var mark = X(Convert.ToSingle(entry.DefaultValue));
             Look.Box("Default", area, mark - 1f, (height - MarkHeight) / 2f, 2f, MarkHeight).Fill(Look.Dim);
             _knob = Look.Box("Knob", area, 0f, (height - KnobSize) / 2f, KnobSize, KnobSize);
@@ -218,6 +234,7 @@ namespace RebalancedCrests.Menu
         internal override void Refresh()
         {
             var x = X(_get());
+            _fillImage.color = Accent;
             _fill.sizeDelta = new Vector2(Mathf.Max(x, BarHeight), BarHeight);
             _knob.anchoredPosition = new Vector2(x - KnobSize / 2f, _knob.anchoredPosition.y);
             _label.text = SettingText.Display(Entry.BoxedValue);
@@ -235,7 +252,7 @@ namespace RebalancedCrests.Menu
             }
 
             _set(value);
-            Sounds.Slide();
+            Sounds.Change();
         }
 
         /// <summary>
@@ -269,6 +286,8 @@ namespace RebalancedCrests.Menu
                 .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
         }
 
+        internal override bool CanStep => false;
+
         internal override void Refresh()
         {
             _label.text = SettingText.Display(_entry.Value);
@@ -278,7 +297,7 @@ namespace RebalancedCrests.Menu
         internal override void Use()
         {
             _label.text = "Press a key";
-            _label.color = Look.Accent;
+            _label.color = Accent;
             _capture.Listen(shortcut =>
             {
                 if (shortcut.HasValue)
@@ -314,6 +333,11 @@ namespace RebalancedCrests.Menu
             if (eventData.button == PointerEventData.InputButton.Left)
             {
                 Clicked?.Invoke();
+            }
+            else
+            {
+                // The row resets the setting
+                ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, eventData, ExecuteEvents.pointerClickHandler);
             }
         }
 

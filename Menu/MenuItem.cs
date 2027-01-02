@@ -25,6 +25,8 @@ namespace RebalancedCrests.Menu
 
         internal Action Clicked { get; set; }
 
+        internal Action RightClicked { get; set; }
+
         internal static MenuItem Add(RectTransform box, bool mouseOnly)
         {
             box.CatchMouse();
@@ -47,6 +49,10 @@ namespace RebalancedCrests.Menu
             if (eventData.button == PointerEventData.InputButton.Left)
             {
                 Clicked?.Invoke();
+            }
+            else if (eventData.button == PointerEventData.InputButton.Right)
+            {
+                RightClicked?.Invoke();
             }
         }
 

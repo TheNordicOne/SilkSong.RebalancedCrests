@@ -15,12 +15,18 @@ namespace RebalancedCrests.Menu
     /// </summary>
     internal sealed class SettingsPage
     {
-        private const float RowHeight = 46f;
-        private const float TitleHeight = 52f;
-        private const float Indent = 34f;
+        // Everything is a multiple of 8. The space around a group is always larger than the space inside it: nothing
+        // between a setting and those that belong to it, then a little to the next one, and a lot to the next move.
+        private const float RowHeight = 40f;
+        private const float ChoiceHeight = 48f;
+        private const float SettingGap = 8f;
+        private const float TitleHeight = 32f;
+        private const float TitleGap = 8f;
+        private const float MoveGap = 48f;
+        private const float Padding = 16f;
+        private const float Indent = 32f;
         private const float LinkWidth = 1.5f;
-        private const float ResetWidth = 80f;
-        private const float RightMargin = 20f;
+        private const float RightMargin = 24f;
 
         private readonly List<Row> _rows = new List<Row>();
         private readonly List<ConfigEntryBase> _entries;
@@ -59,6 +65,26 @@ namespace RebalancedCrests.Menu
 
         internal ConfigEntryBase HighlightedEntry => _highlighted?.Entry;
 
+        internal Color Accent
+        {
+            set => _rows.ForEach(row =>
+            {
+                if (row.Control != null)
+                {
+                    row.Control.Accent = value;
+                }
+            });
+        }
+
+        internal KeyHints.State Hints => new KeyHints.State
+        {
+            CanStep = _highlighted?.Control?.CanStep ?? false,
+            Confirm = _highlighted == null || _highlighted.Control?.CanStep == true ? null
+                : _highlighted.Control != null ? "Change" : "Reset page",
+            IsSetting = _highlighted?.Control != null,
+            CanReset = _highlighted?.Entry != null && !Equals(_highlighted.Entry.BoxedValue, _highlighted.Entry.DefaultValue),
+        };
+
         /// <summary>
         /// The part of the page to keep in view: the highlighted row and the settings that belong to it. Null while the
         /// mouse is used, so the page does not move away under it.
@@ -92,6 +118,11 @@ namespace RebalancedCrests.Menu
             foreach (var row in _rows)
             {
                 row.IsShown = row.Entry == null || SettingLinks.IsUsed(row.Entry);
+                if (row.IsShown && y > 0f)
+                {
+                    y += row.GapAbove;
+                }
+
                 row.Y = y;
                 if (row.IsShown)
                 {
@@ -122,41 +153,39 @@ namespace RebalancedCrests.Menu
 
         private void AddTitle(string title)
         {
-            var row = AddRow("Move " + title, TitleHeight);
-            var label = Look.Box("Title", row.Box, 0f, 10f, 10f, TitleHeight - 14f).Label(title, 20, Look.Dim, heading: true);
-            var textWidth = label.preferredWidth + 16f;
-            Look.Box("Line", row.Box, textWidth, TitleHeight / 2f + 3f, Box.sizeDelta.x - textWidth - RightMargin, 1f).Fill(Look.Faint);
+            var row = AddRow("Move " + title, TitleHeight, MoveGap);
+            var label = Look.Box("Title", row.Box, Padding, 0f, 10f, TitleHeight).Label(title, 20, Look.Dim, heading: true);
+            var lineLeft = Padding + label.preferredWidth + Padding;
+            Look.Box("Line", row.Box, lineLeft, TitleHeight / 2f, Box.sizeDelta.x - lineLeft - RightMargin, 1f).Fill(Look.Faint);
         }
 
         private void AddSetting(SettingTree.Node node, KeyCapture capture, SettingResetKey resetKey)
         {
-            var row = AddRow(node.Entry.Definition.Key, RowHeight);
-            var controlBox = Look.Box("Control", row.Box, Box.sizeDelta.x - Control.Width - ResetWidth - RightMargin, 0f, Control.Width, RowHeight);
+            var height = node.Entry.SettingType.IsEnum ? ChoiceHeight : RowHeight;
+            var isFirst = _rows.Count > 0 && _rows[_rows.Count - 1].Item == null;
+            var row = AddRow(node.Entry.Definition.Key, height, node.Depth > 0 ? 0f : isFirst ? TitleGap : SettingGap);
+            var controlBox = Look.Box("Control", row.Box, Box.sizeDelta.x - Control.Width - RightMargin, 0f, Control.Width, height);
             row.Entry = node.Entry;
             row.Depth = node.Depth;
             row.Control = Control.Create(node.Entry, controlBox, capture);
             row.Back = row.Box.Fill(Color.clear);
-            var x = 14f + node.Depth * Indent;
+            var x = Padding + node.Depth * Indent;
             if (node.Depth > 0)
             {
-                Look.Box("Link", row.Box, x - 20f, 0f, LinkWidth, RowHeight / 2f).Fill(Look.Dim);
-                Look.Box("Link", row.Box, x - 20f, RowHeight / 2f, 13f, LinkWidth).Fill(Look.Dim);
+                Look.Box("Link", row.Box, x - 20f, 0f, LinkWidth, height / 2f).Fill(Look.Dim);
+                Look.Box("Link", row.Box, x - 20f, height / 2f, 13f, LinkWidth).Fill(Look.Dim);
             }
 
-            row.Label = Look.Box("Name", row.Box, x, 0f, 10f, RowHeight).Label(SettingText.Change(node.Entry.Definition.Key), 26, Look.Bright);
+            row.Label = Look.Box("Name", row.Box, x, 0f, 10f, height).Label(SettingText.Change(node.Entry.Definition.Key), 26, Look.Bright);
             AddItem(row);
             row.Item.Submitted = () => row.Control?.Use();
             row.Item.Clicked = () => row.Control?.RowClicked();
 
-            var reset = Look.Box("Reset", row.Box, Box.sizeDelta.x - ResetWidth - RightMargin, 0f, ResetWidth, RowHeight);
-            reset.CatchMouse();
-            reset.gameObject.AddComponent<MouseArea>().Clicked = () =>
+            row.Item.RightClicked = () =>
             {
                 node.Entry.BoxedValue = node.Entry.DefaultValue;
                 Sounds.Change();
             };
-            Look.Box("Text", reset, 0f, 0f, ResetWidth, RowHeight).Label("Reset", 22, Look.Accent, TextAnchor.MiddleRight);
-            row.Reset = reset.gameObject;
             if (!_mouseOnly)
             {
                 resetKey.Register(row.Box.gameObject, node.Entry);
@@ -165,22 +194,22 @@ namespace RebalancedCrests.Menu
 
         private void AddResetButton()
         {
-            var row = AddRow("Reset page", RowHeight + 20f);
-            var button = Look.Box("Button", row.Box, 0f, 20f, 240f, RowHeight);
+            var row = AddRow("Reset page", RowHeight, MoveGap);
+            var button = Look.Box("Button", row.Box, 0f, 0f, 240f, RowHeight);
             row.Back = button.Fill(Color.clear);
-            row.Label = Look.Box("Text", button, 14f, 0f, 226f, RowHeight).Label(ModMenuConfigFactory.ResetLabel, 26, Look.Bright);
+            row.Label = Look.Box("Text", button, Padding, 0f, 240f - Padding, RowHeight).Label(ModMenuConfigFactory.ResetLabel, 26, Look.Bright);
             AddItem(row);
             row.Item.Submitted = row.Item.Clicked = () =>
             {
                 SettingReset.All(_entries);
-                Sounds.Change();
+                Sounds.Submit();
             };
         }
 
-        private Row AddRow(string name, float height)
+        private Row AddRow(string name, float height, float gapAbove)
         {
             var box = Look.Box(name, Box, 0f, 0f, Box.sizeDelta.x, height);
-            var row = new Row { Box = box, Group = box.gameObject.AddComponent<CanvasGroup>() };
+            var row = new Row { Box = box, GapAbove = gapAbove, Group = box.gameObject.AddComponent<CanvasGroup>() };
             _rows.Add(row);
             return row;
         }
@@ -221,15 +250,7 @@ namespace RebalancedCrests.Menu
             {
                 case MoveDirection.Left:
                 case MoveDirection.Right:
-                    if (row.Control != null)
-                    {
-                        row.Control.Step(direction == MoveDirection.Right ? 1 : -1);
-                    }
-                    else if (direction == MoveDirection.Left)
-                    {
-                        Left?.Invoke();
-                    }
-
+                    row.Control?.Step(direction == MoveDirection.Right ? 1 : -1);
                     break;
                 case MoveDirection.Up:
                 case MoveDirection.Down:
@@ -243,7 +264,6 @@ namespace RebalancedCrests.Menu
                     {
                         items[index].ByKeys = true;
                         EventSystem.current.SetSelectedGameObject(items[index].Item.gameObject);
-                        Sounds.Select();
                     }
 
                     break;
@@ -258,10 +278,6 @@ namespace RebalancedCrests.Menu
             }
 
             row.Back.color = row == _highlighted ? Look.Highlight : Color.clear;
-            if (row.Reset)
-            {
-                row.Reset.SetActive(!Equals(row.Entry.BoxedValue, row.Entry.DefaultValue));
-            }
         }
 
         private sealed class Row
@@ -274,7 +290,7 @@ namespace RebalancedCrests.Menu
             internal MenuItem Item;
             internal Image Back;
             internal Text Label;
-            internal GameObject Reset;
+            internal float GapAbove;
             internal bool IsShown;
             internal bool ByKeys;
             internal float Y;

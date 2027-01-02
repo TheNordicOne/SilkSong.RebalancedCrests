@@ -14,14 +14,15 @@ namespace RebalancedCrests.Menu
     /// The custom menu itself: the crests on the left, the settings of the chosen crest on the right, and the text for
     /// the highlighted setting below. Used by the page under Options (<see cref="SettingsScreen"/>) and by the panel
     /// (<see cref="SettingsPanel"/>).
-    /// Keyboard and controller: up and down move, right or confirm goes from a crest to its settings, back returns.
+    /// Keyboard and controller: up and down move, left and right change a setting. Confirm goes from a crest to its settings, back returns.
     /// </summary>
     internal sealed class SettingsView : MonoBehaviour
     {
         private const float TabWidth = 220f;
         private const float TabHeight = 52f;
         private const float IconSize = 40f;
-        private const float Gap = 30f;
+        private const float Gap = 32f;
+        private const float HintsGap = 24f;
         private const float HelpHeight = 138f;
 
         private readonly List<Tab> _tabs = new List<Tab>();
@@ -31,6 +32,7 @@ namespace RebalancedCrests.Menu
         private ScrollRect _scroll;
         private RectTransform _scrollMark;
         private Text _help;
+        private KeyHints _hints;
         private KeyCapture _capture;
         private ConfigFile _config;
         private Tab _current;
@@ -54,6 +56,8 @@ namespace RebalancedCrests.Menu
         /// </summary>
         internal bool IsInPage => EventSystem.current && EventSystem.current.currentSelectedGameObject
             && EventSystem.current.currentSelectedGameObject.transform.IsChildOf(_viewport);
+
+        private bool IsTabSelected => _tabs.Any(tab => tab.IsHighlighted);
 
         internal static SettingsView Create(RectTransform box, ConfigFile config, SettingResetKey resetKey, bool mouseOnly)
         {
@@ -79,7 +83,7 @@ namespace RebalancedCrests.Menu
             var pageHeight = size.y - HelpHeight;
             Look.Box("Line", box, TabWidth + Gap / 2f, 0f, 1f, size.y).Fill(Look.Faint);
             Look.Box("Line", box, pageLeft, pageHeight + 10f, _pageWidth, 1f).Fill(Look.Faint);
-            var help = Look.Box("Help", box, pageLeft, pageHeight + 20f, _pageWidth, HelpHeight - 20f);
+            var help = Look.Box("Help", box, pageLeft + 16f, pageHeight + 24f, _pageWidth - 40f, HelpHeight - 24f);
             _help = help.Label("", 23, Look.Bright, TextAnchor.UpperLeft);
             _help.horizontalOverflow = HorizontalWrapMode.Wrap;
             _help.resizeTextForBestFit = true;
@@ -114,6 +118,8 @@ namespace RebalancedCrests.Menu
                 _tabs.Add(tab);
             }
 
+            var hintsTop = _tabs.Count * TabHeight + HintsGap;
+            _hints = KeyHints.Create(Look.Box("Hints", box, 16f, hintsTop, TabWidth - 16f, size.y - hintsTop), _mouseOnly);
             Show(_tabs[0]);
         }
 
@@ -137,12 +143,16 @@ namespace RebalancedCrests.Menu
                 }
             };
             tab.Item.Moved = direction => MoveFromTab(tab, direction);
-            tab.Item.Submitted = () => EnterPage(tab);
+            tab.Item.Submitted = () =>
+            {
+                Sounds.Submit();
+                EnterPage(tab);
+            };
             tab.Item.Cancelled = () => Left?.Invoke();
             tab.Item.Clicked = () =>
             {
                 Show(tab);
-                Sounds.Change();
+                Sounds.Submit();
             };
         }
 
@@ -150,9 +160,6 @@ namespace RebalancedCrests.Menu
         {
             switch (direction)
             {
-                case MoveDirection.Right:
-                    EnterPage(tab);
-                    break;
                 case MoveDirection.Up:
                 case MoveDirection.Down:
                     var index = _tabs.IndexOf(tab) + (direction == MoveDirection.Down ? 1 : -1);
@@ -203,7 +210,7 @@ namespace RebalancedCrests.Menu
         {
             var open = tab == _current;
             tab.Back.color = tab.IsHighlighted ? Look.Highlight : Color.clear;
-            tab.Bar.color = open ? Look.Accent : Color.clear;
+            tab.Bar.color = open ? tab.Accent : Color.clear;
             tab.Label.color = open || tab.IsHighlighted ? Look.Bright : Look.Dim;
             if (tab.Icon.sprite)
             {
@@ -224,10 +231,6 @@ namespace RebalancedCrests.Menu
             }
 
             EventSystem.current.SetSelectedGameObject(item.gameObject);
-            if (item is MenuItem)
-            {
-                Sounds.Select();
-            }
         }
 
         private void OnEnable()
@@ -237,16 +240,16 @@ namespace RebalancedCrests.Menu
                 return;
             }
 
-            FindIcons();
+            FindCrests();
             _current.Page.Refresh(true);
         }
 
-        private void Start() => FindIcons();
+        private void Start() => FindCrests();
 
         /// <summary>
         /// The game only has its crests loaded once the tool menu exists, so this is tried again every time.
         /// </summary>
-        private void FindIcons()
+        private void FindCrests()
         {
             foreach (var tab in _tabs.Where(tab => tab.Crest != null && !tab.Icon.sprite))
             {
@@ -254,6 +257,9 @@ namespace RebalancedCrests.Menu
                 if (crest)
                 {
                     tab.Icon.sprite = crest.CrestSilhouette ? crest.CrestSilhouette : crest.CrestSprite;
+                    tab.Accent = CrestColor.Of(tab.Crest);
+                    tab.Page.Accent = tab.Accent;
+                    tab.Page.Refresh(true);
                     DrawTab(tab);
                 }
             }
@@ -266,6 +272,7 @@ namespace RebalancedCrests.Menu
                 KeepSelection();
             }
 
+            _hints.Show(IsTabSelected ? new KeyHints.State { Confirm = "Open" } : _current.Page.Hints);
             _current.Page.Animate();
             var inView = _current.Page.InView;
             if (inView.HasValue)
@@ -315,7 +322,7 @@ namespace RebalancedCrests.Menu
 
         private void ScrollTo(float top, float bottom)
         {
-            const float margin = 60f;
+            const float margin = 88f;
             var page = _current.Page.Box;
             var height = _viewport.sizeDelta.y;
             var offset = page.anchoredPosition.y;
@@ -354,6 +361,7 @@ namespace RebalancedCrests.Menu
             internal Image Icon;
             internal Text Label;
             internal bool IsHighlighted;
+            internal Color Accent = CrestColor.Default;
         }
     }
 }

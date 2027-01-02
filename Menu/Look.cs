@@ -13,12 +13,12 @@ namespace RebalancedCrests.Menu
         internal static readonly Color Bright = new Color(0.96f, 0.95f, 0.92f);
         internal static readonly Color Dim = new Color(0.66f, 0.66f, 0.66f);
         internal static readonly Color Faint = new Color(1f, 1f, 1f, 0.22f);
-        internal static readonly Color Accent = new Color(0.91f, 0.43f, 0.4f);
         internal static readonly Color Highlight = new Color(1f, 1f, 1f, 0.09f);
         internal static readonly Color Backdrop = new Color(0.02f, 0.025f, 0.035f, 0.93f);
 
         private const int CircleSize = 64;
 
+        private static Sprite _arrow;
         private static Font _heading;
         private static Font _body;
         private static Sprite _circle;
@@ -29,6 +29,12 @@ namespace RebalancedCrests.Menu
         private static Font Body => _body ? _body : _body = Find("Perpetua");
 
         internal static Sprite Circle => _circle ? _circle : _circle = CreateCircle(Vector4.zero);
+
+        /// <summary>
+        /// The ornament left of the selected entry in the game's menus. It points to the left.
+        /// </summary>
+        internal static Sprite Arrow => _arrow ? _arrow
+            : _arrow = Resources.FindObjectsOfTypeAll<Sprite>().FirstOrDefault(sprite => sprite.name == "main_menu_pointer");
 
         /// <summary>
         /// A circle that stretches in the middle, for rounded bars.

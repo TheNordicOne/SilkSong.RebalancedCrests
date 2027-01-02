@@ -12,6 +12,7 @@ namespace RebalancedCrests.Menu
     /// and controller still steer Hornet, so the window only uses the mouse. It can be moved by its title.
     /// While it is open, the cursor stays visible and the game's mouse input stays on. The game sets both every frame
     /// (InputHandler.Update calls SetCursorVisible), so the patch overrides it there.
+    /// A click next to the window makes it see-through, a click on it brings it back.
     /// </summary>
     [HarmonyPatch]
     internal sealed class SettingsPanel : MonoBehaviour
@@ -21,12 +22,16 @@ namespace RebalancedCrests.Menu
         private const float Height = 1200f;
         private const float Padding = 24f;
         private const float TitleHeight = 56f;
+        private const float FadedAlpha = 0.3f;
 
         private static SettingsPanel _instance;
 
         private ConfigFile _config;
         private SettingResetKey _resetKey;
         private GameObject _canvas;
+        private RectTransform _window;
+        private CanvasGroup _group;
+        private bool _isFaded;
 
         private static bool IsOpen => _instance && _instance._canvas && _instance._canvas.activeSelf;
 
@@ -47,6 +52,31 @@ namespace RebalancedCrests.Menu
             {
                 SetOpen(!IsOpen);
             }
+
+            if (IsOpen)
+            {
+                Fade();
+            }
+        }
+
+        private void Fade()
+        {
+            if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+            {
+                _isFaded = !RectTransformUtility.RectangleContainsScreenPoint(_window, Input.mousePosition);
+            }
+
+            // The click that brings the window back does not also change a setting, so it has to be released first
+            if (_isFaded)
+            {
+                _group.blocksRaycasts = false;
+            }
+            else if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1) && !Input.GetMouseButtonUp(0) && !Input.GetMouseButtonUp(1))
+            {
+                _group.blocksRaycasts = true;
+            }
+
+            _group.alpha = Mathf.MoveTowards(_group.alpha, _isFaded ? FadedAlpha : 1f, Time.unscaledDeltaTime * 5f);
         }
 
         private void LateUpdate()
@@ -93,6 +123,9 @@ namespace RebalancedCrests.Menu
                 Build();
             }
 
+            _isFaded = false;
+            _group.alpha = 1f;
+            _group.blocksRaycasts = true;
             _canvas.SetActive(open);
         }
 
@@ -113,6 +146,8 @@ namespace RebalancedCrests.Menu
             window.localScale = Vector3.one * Scale;
             window.Fill(Look.Backdrop);
             window.CatchMouse();
+            _window = window;
+            _group = window.gameObject.AddComponent<CanvasGroup>();
             var title = Look.Box("Title", window, 0f, 0f, Width, TitleHeight);
             title.CatchMouse();
             title.gameObject.AddComponent<DragHandle>().Window = window;
