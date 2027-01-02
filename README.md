@@ -27,9 +27,114 @@ It implements all the proposed changes as best as possible, while keeping everyt
 - **Beast:** faster run-slash, faster and steeper pogo, a Needle Strike that hits twice, more forgiving fury, a blue tool slot
 - **Architect:** optional faster pogo (off by default)
 
-## Artwork
+## Main features
 
-The icon for this mod was created by @acheofslowdecay.
+Click a crest to see what changes. These are the default settings, and you can change or turn off each of them.
+
+<details>
+<summary><b>All crests</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| All attacks | You can dash, glide (Drifter's Cloak) and double jump during and right after an attack | Blocked for a moment after attacking |
+
+</details>
+
+<details>
+<summary><b>Hunter</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| Run-slash | Hits right away | Short windup |
+| Down-slash (pogo) | Hits right away | Short windup |
+| Needle Strike | Does not push Hornet back | Pushes her back |
+| Focus (upgraded crest) | Getting hit costs 6 focus | Getting hit costs all focus |
+
+</details>
+
+<details>
+<summary><b>Reaper</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| Run-slash | Hits right away | Short windup |
+| Up-slash | Hits in front of Hornet | Hits mostly behind her |
+| Down-slash (pogo) | Hits right away and you keep control of Hornet. It is still a slow attack | Short windup, then pulls her diagonally down without control |
+| Needle Strike | 25 % bigger | Normal size |
+| Silk Steal | Every hit drops 2 Silk fragments | Random, 1 to 3 |
+| Silk Steal | A Needle Strike drops 6 Silk fragments | Same as other hits |
+| Silk Steal | Getting hit does not end it | Getting hit ends it |
+| Silk Steal | Glow blinks before it ends | Glow stays until the end |
+| Harvest Bind (new) | Up + Bind starts Silk Steal for 4 Silk, without healing | Up + Bind is a normal bind |
+| Tools | The Up slot holds a second silk skill, used with Up + skill | Red tool slot |
+| Tools | The Up slot needs the Memory Locket, the Down slot is free | The Down slot needs the locket |
+
+- 3 Silk fragments are 1 Silk. Enemies that always drop 1 fragment still do.
+- Silk Steal lasts 10 seconds like in vanilla, but you can change that.
+- Harvest Bind is a quick bind like Architect's Craft Bind. Warding Bell and Injector Band work with it.
+- If you already used a Memory Locket on the Down slot, it unlocks the Up slot instead.
+
+</details>
+
+<details>
+<summary><b>Wanderer</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| Run-slash | Hits right away | Short windup |
+| Critical hits | Nail hits fill a harp. When it is full, the next Needle Strike is critical (3× damage) | 2 % chance per nail hit with 9 or more Silk |
+| Needle Strike | Depends on the rework you pick | Many quick hits |
+
+**Reworks**
+
+| Rework | Needle Strike |
+|---|---|
+| Critical Strike (default) | Always one powerful swipe. It is critical when the harp is full |
+| Harp Needle Strike | Many quick hits like in vanilla. When the harp is full, the next one is a critical swipe instead |
+| Vanilla | No harp, everything like in vanilla |
+
+- It takes 7 hits to fill the harp.
+- With Harp Needle Strike, a Needle Strike that hits also fills the harp a bit, and every second hit of it gives Silk (up to 3 per enemy). The critical swipe gives 1 Silk.
+
+</details>
+
+<details>
+<summary><b>Beast</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| Run-slash | Hits right away | Short leap before the hit |
+| Down-slash (pogo) | Starts right away | Short windup |
+| Down-slash (pogo) | Goes down at 45°, like Hunter's | Goes forward, then curves down |
+| Needle Strike | Swings twice and can hit twice, with 75 % damage each | Leaps forward and hits once |
+| Fury | Always lasts 6 seconds | 5 seconds, shorter when you get hit, longer when you hit |
+| Fury | A kill heals all masks fury still allows (up to 3 in total) | 1 mask per hit |
+| Fury | A Needle Strike heals 2 masks | 1 mask |
+| Fury | Glow blinks and heartbeat gets louder before it ends | Glow stays until the end |
+| Tools | A blue slot replaces the left yellow one | No blue slot |
+
+**Needle Strike styles**
+
+| Style | What it does |
+|---|---|
+| Strike Once In Place | Swings as soon as you release, without the leap |
+| Swing Twice | Swings up, leaps, swings down. Hits an enemy once |
+| Strike Twice (default) | Same swings, but both can hit |
+
+For the last two, you can choose what Hornet does after each swing that hits: bounce back, stop, or chase the enemy.
+
+The blue slot can also be a new one above the Up slot, so you keep both yellow slots.
+
+</details>
+
+<details>
+<summary><b>Architect</b></summary>
+
+| Move | What changes | Vanilla |
+|---|---|---|
+| Down-slash (pogo) | Hits as soon as you release attack. Holding still charges it. **Off by default** | Short windup |
+
+</details>
 
 ## Installation instructions
 
@@ -58,105 +163,10 @@ Two settings under `General` are for the whole mod:
 - `Mod - Enable tweaks` turns all changes on or off at once.
 - `Mod - Preset` sets everything to the recommended values with `Default`. Changing any setting switches to `Custom`, and switching back to `Custom` restores your own values.
 
-## Main features
-
-Click a crest to see all of its changes, the settings for them and how it works in vanilla.
-
-<details>
-<summary><b>All crests</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Dash, glide (Drifter's Cloak) and double jump are not blocked during and right after an attack | `Attacking - Allow dash, glide and double jump` (every crest) | blocked for the attack's recovery time (Reaper: 0.3 s) |
-
-</details>
-
-<details>
-<summary><b>Hunter</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Down-slash (pogo) has no windup | `Down-slash - Shorter windup`, `Down-slash - Windup seconds` (default 0) | 0.1 s windup |
-| Run-slash has no windup | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.1667 s windup |
-| Needle Strike no longer pushes Hornet backwards | `Needle Strike - No pushback` | pushed back |
-| Upgraded Hunter crest loses only some focus per hit taken | `Focus - Keep some on hit`, `Focus - Lost per hit` (default 6) | all focus lost |
-
-</details>
-
-<details>
-<summary><b>Reaper</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Up-slash hits in front of Hornet | `Up-slash - In front of Hornet` | mostly behind her |
-| Run-slash has no windup | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.125 s windup |
-| Bigger Needle Strike | `Needle Strike - Bigger`, `Needle Strike - Size multiplier` (default 1.25) | 1 |
-| Down-slash (pogo) hits instantly, keeps control of Hornet and no longer pulls her diagonally. It keeps its slow attack speed | `Down-slash - Instant, keeps control` | 0.1667 s windup, ~0.5 s without control |
-| Silk Steal (bind effect): fixed Silk fragments per hit | `Silk Steal - Fixed fragments per hit`, `Silk Steal - Fragments per hit` (default 2) | random 1-3 (enemies that always drop 1 stay unchanged) |
-| Silk Steal: Needle Strike drops more Silk fragments | `Silk Steal - More Needle Strike fragments`, `Silk Steal - Needle Strike fragments per hit` (default 6) | same as other hits |
-| Silk Steal is kept when taking damage, so it always lasts its full duration | `Silk Steal - Kept on damage` | ends on damage |
-| Silk Steal lasts a configurable time | `Silk Steal - Custom duration`, `Silk Steal - Duration seconds` (default 10) | 10 seconds |
-| The glow around Hornet fades in and out during the last seconds of Silk Steal | `Silk Steal - Blink on Hornet before ending`, `Silk Steal - Blink seconds` (default 3), `Silk Steal - Blink speed` (default 0.15) | glow stays |
-| Harvest Bind: Up + Bind is a quick bind (like Architect's Craft Bind) that starts Silk Steal without healing. Warding Bell and Injector Band apply | `Bind - Harvest Bind on Up`, `Bind - Harvest Bind Silk cost` (default 4) | Up + Bind is a normal bind |
-| The Up tool slot holds a silk skill instead of a red tool. Up + skill uses it (a red tool equipped there is unequipped) | `Tool slots - Up slot holds a silk skill` | red tool slot |
-| The Memory Locket lock moves to the Up silk skill slot and the Down red tool slot is free, so the number of lockets stays the same (a locket already used on the Down slot unlocks the Up slot) | `Tool slots - Swap locket to the Up skill slot` | Down slot needs the locket |
-
-</details>
-
-<details>
-<summary><b>Wanderer</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Run-slash has no windup | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.1111 s windup |
-
-`Rework - Mode` picks one of two reworks (or `Vanilla`). Each mode has its own settings.
-
-**CriticalStrike** (default): random critical hits are replaced by the Critical Strike harp, and Needle Strike is a single powerful swipe (Hunter's normal slash, scaled up, with the damage of Hunter's Needle Strike).
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Nail hits fill the harp (HUD harp opens at the first hit, strings appear at half, full harp at the end). A full harp makes the next Needle Strike critical (3× damage) | `Critical Strike - Hits to fill harp` (default 7) | 2 % crit chance per nail hit at 9+ Silk |
-| Needle Strike is the single swipe | `Critical Strike - Swipe damage multiplier` (default 1), `Critical Strike - Swipe size multiplier` (default 1.5) | multi-hit flurry |
-
-**HarpNeedleStrike**: the multi-hit Needle Strike is used until the harp is full. Then the next Needle Strike is the critical single swipe.
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Nail hits fill the harp. A full harp turns the next Needle Strike into the critical swipe | `Harp Needle Strike - Hits to fill harp` (default 7) | 2 % crit chance per nail hit at 9+ Silk |
-| A multi-hit Needle Strike that hits adds strings to the harp | `Harp Needle Strike - Harp charge per strike` (default 2) | no harp |
-| Every Nth hit of the multi-hit Needle Strike gives Silk (1, 3, 5… with 2, at most 3 Silk per enemy from a full flurry) | `Harp Needle Strike - Silk every Nth hit` (default 2) | only the first hit per enemy gives Silk |
-| The full-harp swipe gives 1 Silk | `Harp Needle Strike - Swipe gives 1 Silk` | no swipe |
-| Size and damage of the swipe | `Harp Needle Strike - Swipe damage multiplier` (default 1), `Harp Needle Strike - Swipe size multiplier` (default 1.5) | no swipe |
-
-</details>
-
-<details>
-<summary><b>Beast</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Run-slash has no windup, the forward leap before the hit is skipped | `Run-slash - Shorter windup`, `Run-slash - Windup seconds` (default 0) | 0.2083 s windup with a leap |
-| Needle Strike with a choice of styles. StrikeOnceInPlace swings the moment you release, without the leap. SwingTwice swings upwards on release and downwards at the end of the leap and hits an enemy once. StrikeTwice does the same and can hit an enemy twice with 75 % damage each. What a hit does to Hornet is a choice for each swipe: Bounce pushes her back, Stop brakes her, Chase follows the enemy and stops in front of it (at most 4 units). With both, a blocked swing pushes her back, and a block before the last swing cancels it so you can react | `Needle Strike - Style` (default StrikeTwice), `Needle Strike - After first swipe` (SwingTwice and StrikeTwice only, default Chase), `Needle Strike - After second swipe` (SwingTwice and StrikeTwice only, default Stop), `Needle Strike - Damage per hit` (StrikeTwice only, default 75) | leap forward, one hit about 0.33 s after release |
-| Down-slash (pogo) has no windup | `Down-slash - Shorter windup`, `Down-slash - Windup seconds` (default 0) | 0.1583 s windup |
-| Down-slash (pogo) launches towards the ground, at 45° like Hunter's pogo | `Down-slash - Steeper angle`, `Down-slash - Angle` (default 45) | launches straight forward, then curves down |
-| Fury (bind) lasts a flat time, taking damage does not shorten it and hits do not extend it | `Fury - Flat duration`, `Fury - Duration seconds` (default 6) | 5 s, minus 2.5 s per hit taken, plus 1, 0.5 and 0.25 s for the first healing hits |
-| Killing an enemy during fury heals all masks fury still allows (never more than its limit of 3) | `Fury - Kill heals the rest` | 1 mask per hit |
-| A Needle Strike hit during fury heals more masks | `Fury - Needle Strike heals more`, `Fury - Needle Strike masks` (default 2) | 1 mask |
-| The glow around Hornet fades in and out during the last seconds of fury, like Reaper's Silk Steal. The heartbeat is quiet at first and grows louder while the glow blinks | `Fury - Blink on Hornet before ending`, `Fury - Blink seconds` (default 3), `Fury - Blink speed` (default 0.15), `Fury - Blink sound` (default on), `Fury - Heartbeat quiet volume` (default 10), `Fury - Heartbeat end volume` (default 100) | the glow stays until fury ends |
-| Blue tool slot: replaces the left yellow slot (still has to be unlocked), or a new unlocked slot above the Up tool slot | `Tool slots - Extra blue slot`, `Tool slots - Extra blue slot placement` (default ReplaceYellowSlot) | no blue slot |
-
-</details>
-
-<details>
-<summary><b>Architect</b></summary>
-
-| Change | Config | Vanilla |
-|---|---|---|
-| Down-slash (pogo) has no windup. Holding attack still charges it. This is off by default | `Down-slash - Shorter windup` (default off), `Down-slash - Windup seconds` (default 0) | 0.2119 s windup |
-
-</details>
-
 ## Requirements
 
 Only BepInEx. A mod manager installs it automatically.
+
+## Artwork
+
+The icon for this mod was created by @acheofslowdecay.
