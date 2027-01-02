@@ -17,7 +17,6 @@ namespace RebalancedCrests.Crests.Beast
     {
         Vanilla,
         NoLeap,
-        HeldBlade,
         SwingTwiceBounce,
         SwingTwiceStop,
         SwingTwiceLeap,
@@ -65,7 +64,6 @@ namespace RebalancedCrests.Crests.Beast
                 "How the Needle Strike swings, leaps and hits. "
                 + "Vanilla: leap, then swing. "
                 + "NoLeap: swing on release, no leap. "
-                + "HeldBlade: blade held out during the leap, swing at the end. "
                 + "SwingTwiceBounce: two swings, one hit, the hit pushes her back. "
                 + "SwingTwiceStop: two swings, one hit, the hit stops the leap. "
                 + "SwingTwiceLeap: two swings, one hit, the leap continues. "
@@ -195,9 +193,8 @@ namespace RebalancedCrests.Crests.Beast
 
     /// <summary>
     /// Keeps a Needle Strike slash hitting while Hornet leaps: after the blade Animators, its damager colliders stay on.
-    /// - HeldBlade freezes the blade Animators on their first frame until the swing at the end of the leap.
-    /// - In the SwingTwice and StrikeTwice styles the slash swings on release and again at the end of the leap. The
-    ///   first swing is mirrored top to bottom (slash localScale.y negated), look and hitbox, so it swings upwards.
+    /// The slash swings on release and again at the end of the leap. The first swing is mirrored top to bottom (slash
+    /// localScale.y negated), look and hitbox, so it swings upwards.
     /// When a damager hits an enemy (DamageEnemies.DamagedEnemyGameObject):
     /// - Bounce styles push Hornet away from the first enemy hit (<see cref="StrikeBounce"/>). After that she cannot
     ///   move towards it until the second swing. She keeps the leap's upward speed.
@@ -228,7 +225,6 @@ namespace RebalancedCrests.Crests.Beast
         /// other styles have to be ignored.
         /// </summary>
         private bool _striking;
-        private bool _frozen;
         private bool _mirrored;
         private bool _reacted;
         private bool _bounced;
@@ -296,14 +292,8 @@ namespace RebalancedCrests.Crests.Beast
                 _damageEnemies[i].nailDamageMultiplier = _vanillaMultipliers[i] * damageShare;
             }
 
-            Mirror(style != NeedleStrikeStyle.HeldBlade);
+            Mirror(true);
             gameObject.SetActive(true);
-            if (style == NeedleStrikeStyle.HeldBlade)
-            {
-                // Just activated, the Animators start their clip at 0 s. Speed 0 keeps them on the first frame.
-                Freeze(true);
-            }
-
             Core.DebugLog.Tweak(Tweak, $"Needle Strike {style} released, {damageShare:P0} damage per hit");
         }
 
@@ -317,7 +307,6 @@ namespace RebalancedCrests.Crests.Beast
             _striking = false;
             Holding = false;
             Mirror(false);
-            Freeze(false);
             for (var i = 0; i < _damageEnemies.Length; i++)
             {
                 _damageEnemies[i].nailDamageMultiplier = _vanillaMultipliers[i];
@@ -335,20 +324,6 @@ namespace RebalancedCrests.Crests.Beast
             var scale = transform.localScale;
             scale.y = -scale.y;
             transform.localScale = scale;
-        }
-
-        private void Freeze(bool frozen)
-        {
-            if (_frozen == frozen)
-            {
-                return;
-            }
-
-            _frozen = frozen;
-            foreach (var animator in _animators)
-            {
-                animator.speed = frozen ? 0f : 1f;
-            }
         }
 
         /// <summary>
@@ -476,7 +451,6 @@ namespace RebalancedCrests.Crests.Beast
         {
             Holding = false;
             Mirror(false);
-            Freeze(false);
             if (HitsTwice)
             {
                 foreach (var damager in _damageEnemies)
