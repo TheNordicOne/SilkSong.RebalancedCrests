@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace RebalancedCrests.Menu
 {
     /// <summary>
-    /// Shows which buttons do what right now, with the game's own button pictures (UIButtonSkins) for whatever was used
-    /// last: mouse, controller or keyboard.
+    /// Shows which buttons do what right now, with the game's own button pictures (UIButtonSkins) for the controller or
+    /// keyboard, whichever was used last. Hidden while the mouse is used.
     /// </summary>
     internal sealed class KeyHints : MonoBehaviour
     {
@@ -21,7 +21,6 @@ namespace RebalancedCrests.Menu
         private const float DisabledAlpha = 0.35f;
 
         private readonly List<Hint> _hints = new List<Hint>();
-        private bool _mouseOnly;
         private Hint _open;
         private Hint _change;
         private Hint _reset;
@@ -39,20 +38,23 @@ namespace RebalancedCrests.Menu
             internal bool CanStep;
 
             /// <summary>
-            /// The name of what confirm does, or null if the other hints already say it.
+            /// Confirm changes it.
+            /// </summary>
+            internal bool CanUse;
+
+            /// <summary>
+            /// What confirm does if it is not a setting.
             /// </summary>
             internal string Confirm;
 
-            internal bool IsSetting;
             internal bool CanReset;
         }
 
         private static UIButtonSkins Skins => UIManager.instance ? UIManager.instance.uiButtonSkins : null;
 
-        internal static KeyHints Create(RectTransform box, bool mouseOnly)
+        internal static KeyHints Create(RectTransform box)
         {
             var hints = box.gameObject.AddComponent<KeyHints>();
-            hints._mouseOnly = mouseOnly;
             hints._open = hints.Add("Open");
             hints._change = hints.Add("Change");
             hints._reset = hints.Add("Reset");
@@ -68,7 +70,7 @@ namespace RebalancedCrests.Menu
                 return;
             }
 
-            var mouse = _mouseOnly || Cursor.visible;
+            var mouse = Cursor.visible;
             var paused = GameManager.instance && GameManager.instance.isPaused;
             var source = mouse ? BindingSourceType.MouseBindingSource : input.lastActiveController;
             var shown = (source, input.activeGamepadType, paused, state);
@@ -83,12 +85,7 @@ namespace RebalancedCrests.Menu
                 hint.Clear();
             }
 
-            if (mouse)
-            {
-                _change.AddMouse(true);
-                _reset.AddMouse(false);
-            }
-            else if (source == BindingSourceType.DeviceBindingSource)
+            if (source == BindingSourceType.DeviceBindingSource)
             {
                 ShowKeys(state, input, action => Skins.GetControllerButtonSkinFor(action), false);
                 _reset.Add(Skins.GetControllerButtonSkinFor(input.inputActions.MenuExtra).sprite);
@@ -103,9 +100,8 @@ namespace RebalancedCrests.Menu
             var y = 0f;
             foreach (var hint in _hints)
             {
-                var visible = hint == _reset ? state.IsSetting || mouse
-                    : hint == _change ? state.CanStep || mouse
-                    : !mouse && (hint == _back || state.Confirm != null);
+                var isSetting = state.CanStep || state.CanUse;
+                var visible = !mouse && (hint == _back || (hint == _open ? state.Confirm != null : isSetting));
                 hint.Box.gameObject.SetActive(visible);
                 if (visible)
                 {
@@ -115,7 +111,6 @@ namespace RebalancedCrests.Menu
             }
 
             _reset.Group.alpha = state.CanReset ? 1f : DisabledAlpha;
-            _change.Group.alpha = state.IsSetting || !mouse ? 1f : DisabledAlpha;
         }
 
         /// <summary>
@@ -126,8 +121,17 @@ namespace RebalancedCrests.Menu
         {
             var actions = input.inputActions;
             _open.Add(skin(actions.MenuSubmit));
-            _change.Add(skin(actions.Left));
-            _change.Add(skin(actions.Right));
+            if (state.CanStep)
+            {
+                _change.Add(skin(actions.Left));
+                _change.Add(skin(actions.Right));
+            }
+
+            if (state.CanUse)
+            {
+                _change.Add(skin(actions.MenuSubmit));
+            }
+
             _back.Add(skin(escapeResumes ? actions.Attack : actions.MenuCancel));
         }
 
@@ -182,24 +186,6 @@ namespace RebalancedCrests.Menu
 
                 _keys.Add(key.gameObject);
                 _width += width + KeyGap;
-            }
-
-            /// <summary>
-            /// The game has a picture for each mouse button, each about half as wide as its square and in the middle of
-            /// it. Moved together they look like a mouse.
-            /// </summary>
-            internal void AddMouse(bool left)
-            {
-                const float empty = KeySize * 0.21f;
-                const float buttonWidth = KeySize * 0.55f;
-                var top = (RowHeight - KeySize) / 2f;
-                var leftButton = Look.Box("Left button", Box, -empty, top, KeySize, KeySize);
-                leftButton.Fill(left ? Look.Bright : Look.Faint, Skins.leftMouseButton);
-                var rightButton = Look.Box("Right button", Box, buttonWidth - empty, top, KeySize, KeySize);
-                rightButton.Fill(left ? Look.Faint : Look.Bright, Skins.rightMouseButton);
-                _keys.Add(leftButton.gameObject);
-                _keys.Add(rightButton.gameObject);
-                _width += 2f * buttonWidth + KeyGap;
             }
 
             internal void Layout(float y)

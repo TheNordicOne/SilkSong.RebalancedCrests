@@ -119,7 +119,11 @@ namespace RebalancedCrests.Menu
             }
 
             var hintsTop = _tabs.Count * TabHeight + HintsGap;
-            _hints = KeyHints.Create(Look.Box("Hints", box, 16f, hintsTop, TabWidth - 16f, size.y - hintsTop), _mouseOnly);
+            if (!_mouseOnly)
+            {
+                _hints = KeyHints.Create(Look.Box("Hints", box, 16f, hintsTop, TabWidth - 16f, size.y - hintsTop));
+            }
+
             Show(_tabs[0]);
         }
 
@@ -270,9 +274,9 @@ namespace RebalancedCrests.Menu
             if (!_mouseOnly)
             {
                 KeepSelection();
+                _hints.Show(IsTabSelected ? new KeyHints.State { Confirm = "Open" } : _current.Page.Hints);
             }
 
-            _hints.Show(IsTabSelected ? new KeyHints.State { Confirm = "Open" } : _current.Page.Hints);
             _current.Page.Animate();
             var inView = _current.Page.InView;
             if (inView.HasValue)

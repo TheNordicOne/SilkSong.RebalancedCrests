@@ -33,6 +33,11 @@ namespace RebalancedCrests.Menu
         /// </summary>
         internal virtual bool CanStep => true;
 
+        /// <summary>
+        /// Confirm does something.
+        /// </summary>
+        internal virtual bool CanUse => true;
+
         internal abstract void Refresh();
 
         /// <summary>
@@ -240,6 +245,8 @@ namespace RebalancedCrests.Menu
             _label.text = SettingText.Display(Entry.BoxedValue);
         }
 
+        internal override bool CanUse => false;
+
         internal override void Step(int direction) => Set(_steps.Next(_get(), direction));
 
         private void MoveTo(float x) => Set(_steps.Nearest(Share(x)));
@@ -314,13 +321,20 @@ namespace RebalancedCrests.Menu
     /// Passes mouse presses, clicks and drags on, with x counted from the left edge. Being the drag handler also keeps
     /// the page from scrolling along.
     /// </summary>
-    internal sealed class MouseArea : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IInitializePotentialDragHandler, IDragHandler
+    internal sealed class MouseArea : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IPointerEnterHandler,
+        IPointerExitHandler, IInitializePotentialDragHandler, IDragHandler
     {
+        internal Action<bool> Hovered { get; set; }
+
         internal Action Clicked { get; set; }
 
         internal Action<float> Pressed { get; set; }
 
         internal Action<float> Dragged { get; set; }
+
+        public void OnPointerEnter(PointerEventData eventData) => Hovered?.Invoke(true);
+
+        public void OnPointerExit(PointerEventData eventData) => Hovered?.Invoke(false);
 
         public void OnPointerDown(PointerEventData eventData) => Call(Pressed, eventData);
 
@@ -333,11 +347,6 @@ namespace RebalancedCrests.Menu
             if (eventData.button == PointerEventData.InputButton.Left)
             {
                 Clicked?.Invoke();
-            }
-            else
-            {
-                // The row resets the setting
-                ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject, eventData, ExecuteEvents.pointerClickHandler);
             }
         }
 

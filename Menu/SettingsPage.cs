@@ -27,6 +27,7 @@ namespace RebalancedCrests.Menu
         private const float Indent = 32f;
         private const float LinkWidth = 1.5f;
         private const float RightMargin = 24f;
+        private const float ResetWidth = 80f;
 
         private readonly List<Row> _rows = new List<Row>();
         private readonly List<ConfigEntryBase> _entries;
@@ -79,10 +80,9 @@ namespace RebalancedCrests.Menu
         internal KeyHints.State Hints => new KeyHints.State
         {
             CanStep = _highlighted?.Control?.CanStep ?? false,
-            Confirm = _highlighted == null || _highlighted.Control?.CanStep == true ? null
-                : _highlighted.Control != null ? "Change" : "Reset page",
-            IsSetting = _highlighted?.Control != null,
-            CanReset = _highlighted?.Entry != null && !Equals(_highlighted.Entry.BoxedValue, _highlighted.Entry.DefaultValue),
+            CanUse = _highlighted?.Control?.CanUse ?? false,
+            Confirm = _highlighted != null && _highlighted.Control == null ? "Reset page" : null,
+            CanReset = _highlighted != null && _highlighted.IsChanged,
         };
 
         /// <summary>
@@ -148,6 +148,10 @@ namespace RebalancedCrests.Menu
             {
                 row.Group.alpha = Mathf.MoveTowards(row.Group.alpha, row.IsShown ? 1f : 0f, Time.unscaledDeltaTime * (row.IsShown ? 7f : 12f));
                 row.Box.anchoredPosition = new Vector2(0f, Mathf.Lerp(row.Box.anchoredPosition.y, -row.Y, Smooth));
+                if (row.Reset)
+                {
+                    row.Reset.SetActive(row.IsChanged && (_mouseOnly || Cursor.visible));
+                }
             }
         }
 
@@ -164,7 +168,7 @@ namespace RebalancedCrests.Menu
             var height = node.Entry.SettingType.IsEnum ? ChoiceHeight : RowHeight;
             var isFirst = _rows.Count > 0 && _rows[_rows.Count - 1].Item == null;
             var row = AddRow(node.Entry.Definition.Key, height, node.Depth > 0 ? 0f : isFirst ? TitleGap : SettingGap);
-            var controlBox = Look.Box("Control", row.Box, Box.sizeDelta.x - Control.Width - RightMargin, 0f, Control.Width, height);
+            var controlBox = Look.Box("Control", row.Box, Box.sizeDelta.x - Control.Width - ResetWidth - RightMargin, 0f, Control.Width, height);
             row.Entry = node.Entry;
             row.Depth = node.Depth;
             row.Control = Control.Create(node.Entry, controlBox, capture);
@@ -181,15 +185,30 @@ namespace RebalancedCrests.Menu
             row.Item.Submitted = () => row.Control?.Use();
             row.Item.Clicked = () => row.Control?.RowClicked();
 
-            row.Item.RightClicked = () =>
-            {
-                node.Entry.BoxedValue = node.Entry.DefaultValue;
-                Sounds.Change();
-            };
+            AddReset(row, height);
             if (!_mouseOnly)
             {
                 resetKey.Register(row.Box.gameObject, node.Entry);
             }
+        }
+
+        /// <summary>
+        /// Only for the mouse. Keyboard and controller have a button for it, see <see cref="KeyHints"/>.
+        /// </summary>
+        private void AddReset(Row row, float height)
+        {
+            var box = Look.Box("Reset", row.Box, Box.sizeDelta.x - ResetWidth - RightMargin, 0f, ResetWidth, height);
+            box.CatchMouse();
+            var label = Look.Box("Text", box, 0f, 0f, ResetWidth, height).Label("Reset", 17, Look.Dim, TextAnchor.MiddleRight, true);
+            var area = box.gameObject.AddComponent<MouseArea>();
+            area.Hovered = on => label.color = on ? Look.Bright : Look.Dim;
+            area.Clicked = () =>
+            {
+                row.Entry.BoxedValue = row.Entry.DefaultValue;
+                label.color = Look.Dim;
+                Sounds.Change();
+            };
+            row.Reset = box.gameObject;
         }
 
         private void AddResetButton()
@@ -290,10 +309,13 @@ namespace RebalancedCrests.Menu
             internal MenuItem Item;
             internal Image Back;
             internal Text Label;
+            internal GameObject Reset;
             internal float GapAbove;
             internal bool IsShown;
             internal bool ByKeys;
             internal float Y;
+
+            internal bool IsChanged => Entry != null && !Equals(Entry.BoxedValue, Entry.DefaultValue);
         }
     }
 }

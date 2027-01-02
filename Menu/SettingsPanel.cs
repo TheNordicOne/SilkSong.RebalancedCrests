@@ -142,7 +142,9 @@ namespace RebalancedCrests.Menu
             scaler.matchWidthOrHeight = 1f;
             _canvas.AddComponent<GraphicRaycaster>();
 
-            var window = Look.Box("Window", _canvas.transform, 30f, 60f, Width, Height);
+            var window = Look.Box("Window", _canvas.transform, 0f, 0f, Width, Height);
+            window.anchorMin = window.anchorMax = window.pivot = Vector2.one;
+            window.anchoredPosition = new Vector2(-32f, -60f);
             window.localScale = Vector3.one * Scale;
             window.Fill(Look.Backdrop);
             window.CatchMouse();
@@ -187,7 +189,7 @@ namespace RebalancedCrests.Menu
                 // The canvas is scaled with the screen, the window is scaled once more. Its title stays on the screen.
                 var canvas = (RectTransform)Window.parent;
                 var position = Window.anchoredPosition + eventData.delta / canvas.lossyScale.x;
-                position.x = Mathf.Clamp(position.x, 0.25f * Width - Width * Scale, canvas.rect.width - 0.25f * Width);
+                position.x = Mathf.Clamp(position.x, 0.25f * Width - canvas.rect.width, Width * Scale - 0.25f * Width);
                 position.y = Mathf.Clamp(position.y, TitleHeight - canvas.rect.height, 0f);
                 Window.anchoredPosition = position;
             }
