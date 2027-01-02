@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text;
 using BepInEx.Configuration;
+using GlobalSettings;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using RebalancedCrests.Core;
@@ -523,9 +524,10 @@ namespace RebalancedCrests.Crests.Beast
 
     /// <summary>
     /// Pushes Hornet back after a StrikeTwice Needle Strike hit or was blocked. It lives on the hero, because a
-    /// blocked slash is turned off right away. While the player has control, HeroController.FixedUpdate sets her
-    /// horizontal speed from the movement input, so the push is applied right after it. LateUpdate repeats it,
-    /// because the Nail Arts FSM's actions set velocity in Update. Getting hit, dashing or leaving the room ends it.
+    /// blocked slash is turned off right away. The game's own recoil does not run while the Needle Strike has control,
+    /// so the push is applied right after HeroController.FixedUpdate. LateUpdate repeats it, because the Nail Arts
+    /// FSM's actions set velocity in Update. Once the player has control again, the rest of the push is done by
+    /// HeroController.Recoil, so it behaves exactly like the recoil of a normal swing. Getting hit, dashing or leaving the room ends it.
     /// </summary>
     internal sealed class StrikeBounce : MonoBehaviour
     {
@@ -548,12 +550,19 @@ namespace RebalancedCrests.Crests.Beast
             bounce._body = hero.GetComponent<Rigidbody2D>();
             bounce._direction = direction;
             bounce._speed = speed;
-            bounce._stepsLeft = Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime));
+            bounce._stepsLeft = Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime * BeltShare(hero)));
             bounce._startX = hero.transform.position.x;
             bounce._trace.Clear();
             bounce._trace.Append($"{bounce._stepsLeft} steps at {direction * speed:0.00}:");
             bounce.Push();
         }
+
+        /// <summary>
+        /// The Weighted Belt (WeightedAnkletTool) shortens the push like it shortens a normal swing's recoil.
+        /// </summary>
+        private static float BeltShare(HeroController hero) => Gameplay.WeightedAnkletTool.IsEquipped
+            ? (float)Gameplay.WeightedAnkletRecoilSteps / hero.RECOIL_HOR_STEPS
+            : 1f;
 
         /// <summary>
         /// Applies a running push. Returns false when there is none.
@@ -607,9 +616,15 @@ namespace RebalancedCrests.Crests.Beast
             if (Push())
             {
                 _stepsLeft--;
-                _trace.Append($" [x {_body.position.x - _startX:0.00}, was {speedBefore:0.00}, {_hero.hero_state}, {_body.bodyType}, {_body.constraints}]");
+                _trace.Append($" [x {_body.position.x - _startX:0.00}, was {speedBefore:0.00}, {_hero.hero_state}]");
+                if (_stepsLeft > 0 && !_hero.controlReqlinquished)
+                {
+                    _trace.Append($" {_stepsLeft} steps left to the game's own recoil");
+                    _hero.Recoil(_direction > 0f, _stepsLeft, _speed);
+                    _stepsLeft = 0;
+                }
             }
-            else if (!float.IsNaN(_startX))
+            else if (!float.IsNaN(_startX) && !_hero.cState.recoilingLeft && !_hero.cState.recoilingRight)
             {
                 var distance = (_hero.transform.position.x - _startX) * _direction;
                 Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, $"Needle Strike bounce moved Hornet back {distance:0.00}, {_trace}");
