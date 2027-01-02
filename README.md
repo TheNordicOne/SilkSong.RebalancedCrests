@@ -4,7 +4,7 @@ Rebalanced Crests with several tweaks and some new mechanics.
 
 ## Recommended: Nordic Mod Menu
 
-This mod is made to look its best in [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu), and it is the most comfortable way to change the settings. Other mod menus and the config file work too.
+This mod is made to look its best in [Nordic Mod Menu](https://thunderstore.io/c/hollow-knight-silksong/p/NordicMods/NordicModMenu/), and it is the most comfortable way to change the settings. Other mod menus and the config file work too.
 
 [<img src="https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg" alt="The settings of the Beast crest in Nordic Mod Menu" width="500">](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
 
@@ -48,7 +48,7 @@ Every change can be turned off and tuned individually. Every crest has its own s
 
 | Where | How |
 |---|---|
-| [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) (recommended) | Choose **Mods** in the main menu or the pause menu, or press F4 while playing |
+| [Nordic Mod Menu](https://thunderstore.io/c/hollow-knight-silksong/p/NordicMods/NordicModMenu/) (recommended) | Choose **Mods** in the main menu or the pause menu, or press F4 while playing |
 | [ModMenu](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) | Works too, but it is one long list that does not show which crest a setting belongs to |
 | A BepInEx configuration manager | Press F1 |
 | Without any menu | Edit `BepInEx/config/com.thenordicone.rebalancedcrests.cfg` |
