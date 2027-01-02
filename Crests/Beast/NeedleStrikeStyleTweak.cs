@@ -65,7 +65,7 @@ namespace RebalancedCrests.Crests.Beast
             : base(Crest.Beast)
         {
             Instance = this;
-            _style = config.Bind(Crest.Name, "Needle Strike - Style", NeedleStrikeStyle.StrikeOnceInPlace,
+            _style = config.Bind(Crest.Name, "Needle Strike - Style", NeedleStrikeStyle.StrikeTwice,
                 "How often the Needle Strike swings and hits. "
                 + "Vanilla: leap, then one swing. "
                 + "StrikeOnceInPlace: one swing on release, no leap. "
@@ -77,7 +77,7 @@ namespace RebalancedCrests.Crests.Beast
                 + "Stop: she brakes. "
                 + "Chase: she follows the enemy and stops in front of it, at most 4 units away. "
                 + "If it misses she does the full leap.");
-            _afterSecondSwipe = config.Bind(Crest.Name, "Needle Strike - After second swipe", NeedleStrikeHitReaction.Bounce,
+            _afterSecondSwipe = config.Bind(Crest.Name, "Needle Strike - After second swipe", NeedleStrikeHitReaction.Stop,
                 "SwingTwice and StrikeTwice only. What Hornet does when the second swipe hits an enemy. "
                 + "Bounce: she is pushed back. "
                 + "Stop: she brakes. "
