@@ -71,14 +71,14 @@ namespace RebalancedCrests.Crests.Beast
                 + "StrikeOnceInPlace: one swing on release, no leap. "
                 + "SwingTwice: an upward swing on release and a downward swing at the end of the leap, each enemy is hit once. "
                 + "StrikeTwice: the same two swings, each enemy can be hit by both.");
-            _afterFirstHit = config.Bind(Crest.Name, "Needle Strike - After first hit", NeedleStrikeHitReaction.Chase,
-                "SwingTwice and StrikeTwice only. What Hornet does after the first hit. "
+            _afterFirstSwipe = config.Bind(Crest.Name, "Needle Strike - After first swipe", NeedleStrikeHitReaction.Chase,
+                "SwingTwice and StrikeTwice only. What Hornet does when the first swipe hits an enemy. "
                 + "Bounce: she is pushed back. "
                 + "Stop: she brakes. "
                 + "Chase: she follows the enemy and stops in front of it, at most 4 units away. "
-                + "Without a hit she always does the full leap.");
-            _afterSecondHit = config.Bind(Crest.Name, "Needle Strike - After second hit", NeedleStrikeHitReaction.Bounce,
-                "StrikeTwice only. What Hornet does after the second hit. "
+                + "If it misses she does the full leap.");
+            _afterSecondSwipe = config.Bind(Crest.Name, "Needle Strike - After second swipe", NeedleStrikeHitReaction.Bounce,
+                "SwingTwice and StrikeTwice only. What Hornet does when the second swipe hits an enemy. "
                 + "Bounce: she is pushed back. "
                 + "Stop: she brakes. "
                 + "Chase: she follows the enemy and stops in front of it, at most 4 units away.");
@@ -90,8 +90,8 @@ namespace RebalancedCrests.Crests.Beast
         }
 
         private readonly ConfigEntry<NeedleStrikeStyle> _style;
-        private readonly ConfigEntry<NeedleStrikeHitReaction> _afterFirstHit;
-        private readonly ConfigEntry<NeedleStrikeHitReaction> _afterSecondHit;
+        private readonly ConfigEntry<NeedleStrikeHitReaction> _afterFirstSwipe;
+        private readonly ConfigEntry<NeedleStrikeHitReaction> _afterSecondSwipe;
         private readonly ConfigEntry<int> _damagePercent;
 
         internal static NeedleStrikeStyleTweak Instance { get; private set; }
@@ -182,7 +182,7 @@ namespace RebalancedCrests.Crests.Beast
                         current.Value = slash.gameObject;
                         var held = slash.GetComponent<HeldSlash>() ?? slash.gameObject.AddComponent<HeldSlash>();
                         held.Begin(Fsm, Tweak._style.Value == NeedleStrikeStyle.StrikeTwice, Tweak._damagePercent.Value / 100f,
-                            Tweak._afterFirstHit.Value, Tweak._afterSecondHit.Value);
+                            Tweak._afterFirstSwipe.Value, Tweak._afterSecondSwipe.Value);
                     }
 
                     return;
@@ -210,11 +210,14 @@ namespace RebalancedCrests.Crests.Beast
     /// Keeps a SwingTwice or StrikeTwice slash hitting while Hornet leaps: after the blade Animators, its damager
     /// colliders stay on. The slash swings on release and again at the end of the leap. The first swing is mirrored top
     /// to bottom (slash localScale.y negated), look and hitbox, so it swings upwards.
-    /// The first enemy hit (DamageEnemies.DamagedEnemyGameObject) starts the first reaction, which lasts until the last
-    /// swing. An enemy the last swing hits after that starts the second one:
+    /// Each swing has its own reaction. It starts with the first enemy that swing hits
+    /// (DamageEnemies.DamagedEnemyGameObject), and the first swing's reaction ends with the last swing. With SwingTwice
+    /// the last swing does not damage an enemy again, so there it is enough that an enemy is inside the blade
+    /// (<see cref="ReactToEnemyInside"/>).
     /// - Bounce pushes Hornet away from the enemy (<see cref="StrikeBounce"/>). After that she cannot move towards it
     ///   until the last swing. She keeps the leap's upward speed.
-    /// - Stop brakes her speed a bit every physics step.
+    /// - Stop slows her down like the game does during the last swing of every Needle Strike (DecelerateV2 in
+    ///   "Warrior2 Slash"), but from the hit on. After the last swing the game does that by itself.
     /// - Chase moves her up to the enemy, see <see cref="Chase"/>. She stays at her height.
     /// The velocity is set in FixedUpdate and repeated in LateUpdate, because the leap's FSM actions set it in Update.
     /// A block (Tinked, ParriedEnemy) is the same for all reactions, see <see cref="Blocked"/>.
@@ -228,17 +231,12 @@ namespace RebalancedCrests.Crests.Beast
             AccessTools.FieldRefAccess<DamageEnemies, HashSet<Collider2D>>("enteredColliders");
 
         /// <summary>
-        /// Share of the speed Stop keeps per physics step.
+        /// Share of the speed DecelerateV2 keeps per physics step in "Warrior2 Slash".
         /// </summary>
-        private const float BrakePerStep = 0.7f;
+        private const float BrakePerStep = 0.85f;
 
         /// <summary>
-        /// Share of the leap's forward speed Stop starts with when the hit came before the leap.
-        /// </summary>
-        private const float StopLeapShare = 0.35f;
-
-        /// <summary>
-        /// Physics steps a Stop or Chase after the last swing lasts at most.
+        /// Physics steps a Chase after the last swing lasts at most.
         /// </summary>
         private const int StepsAfterLastSwing = 8;
 
@@ -250,8 +248,8 @@ namespace RebalancedCrests.Crests.Beast
         private HeroController _hero;
         private Rigidbody2D _body;
         private bool _hitsTwice;
-        private NeedleStrikeHitReaction _afterFirstHit;
-        private NeedleStrikeHitReaction _afterSecondHit;
+        private NeedleStrikeHitReaction _afterFirstSwing;
+        private NeedleStrikeHitReaction _afterSecondSwing;
 
         /// <summary>
         /// True from release until the slash is turned off. The component stays on the slash, so hits and blocks of
@@ -260,9 +258,9 @@ namespace RebalancedCrests.Crests.Beast
         private bool _striking;
         private bool _mirrored;
         private bool _blocked;
-        private bool _hit;
-        private bool _hitBeforeLastSwing;
-        private bool _hitAgain;
+        private bool _firstSwingHit;
+        private bool _secondSwingHit;
+        private int _stepsSinceLastSwing;
         private NeedleStrikeHitReaction? _reaction;
         private int _stepsLeft;
         private float _speed;
@@ -307,20 +305,19 @@ namespace RebalancedCrests.Crests.Beast
         /// <summary>
         /// Activates the slash on release.
         /// </summary>
-        internal void Begin(Fsm fsm, bool hitsTwice, float damagePerHit, NeedleStrikeHitReaction afterFirstHit,
-            NeedleStrikeHitReaction afterSecondHit)
+        internal void Begin(Fsm fsm, bool hitsTwice, float damagePerHit, NeedleStrikeHitReaction afterFirstSwing,
+            NeedleStrikeHitReaction afterSecondSwing)
         {
             Initialise();
             _fsm = fsm;
             _hitsTwice = hitsTwice;
-            _afterFirstHit = afterFirstHit;
-            _afterSecondHit = afterSecondHit;
+            _afterFirstSwing = afterFirstSwing;
+            _afterSecondSwing = afterSecondSwing;
             _striking = true;
             Holding = true;
             _blocked = false;
-            _hit = false;
-            _hitBeforeLastSwing = false;
-            _hitAgain = false;
+            _firstSwingHit = false;
+            _secondSwingHit = false;
             _reaction = null;
             var damageShare = hitsTwice ? damagePerHit : 1f;
             for (var i = 0; i < _damageEnemies.Length; i++)
@@ -397,31 +394,56 @@ namespace RebalancedCrests.Crests.Beast
                 return;
             }
 
-            if (!_hit)
+            if (Holding && !_firstSwingHit)
             {
-                _hit = true;
-                StartReaction(_afterFirstHit, enemy);
+                _firstSwingHit = true;
+                StartReaction(_afterFirstSwing, enemy);
             }
-            else if (_hitBeforeLastSwing && _hitsTwice && !_hitAgain)
+            else if (!Holding && !_secondSwingHit)
             {
-                _hitAgain = true;
-                StartReaction(_afterSecondHit, enemy);
+                _secondSwingHit = true;
+                StartReaction(_afterSecondSwing, enemy);
+            }
+        }
+
+        /// <summary>
+        /// Lets the last swing react to an enemy the first swing has already hit. The colliders inside the blade are
+        /// those of the last physics step, so the first step still shows the mirrored first swing.
+        /// </summary>
+        private void ReactToEnemyInside()
+        {
+            if (_hitsTwice || _secondSwingHit || ++_stepsSinceLastSwing < 2)
+            {
+                return;
+            }
+
+            var enemy = _damageEnemies
+                .Where(damager => damager.isActiveAndEnabled)
+                .SelectMany(damager => InsideColliders(damager))
+                .Where(inside => inside && inside.isActiveAndEnabled)
+                .Select(inside => inside.GetComponentInParent<HealthManager>())
+                .FirstOrDefault(inside => inside && !inside.GetIsDead());
+            if (enemy)
+            {
+                React(enemy.gameObject);
             }
         }
 
         private void StartReaction(NeedleStrikeHitReaction reaction, GameObject enemy)
         {
             Core.DebugLog.Tweak(Tweak,
-                $"Needle Strike {(_hitAgain ? "second" : "first")} hit {(Holding ? "before" : "with")} the last swing, {reaction}");
-            _reaction = reaction;
+                $"Needle Strike {(Holding ? "first" : "second")} swing hits, {reaction}");
+            // the game brakes her by itself after the last swing
+            _reaction = reaction == NeedleStrikeHitReaction.Stop && !Holding ? (NeedleStrikeHitReaction?)null : reaction;
             _stepsLeft = StepsAfterLastSwing;
             _speed = _body.linearVelocity.x;
+            StrikeBounce.End(_hero);
             if (reaction == NeedleStrikeHitReaction.Bounce)
             {
                 _awayDirection = Mathf.Sign(_hero.transform.position.x - enemy.transform.position.x);
                 StrikeBounce.Begin(_hero, _awayDirection);
             }
-            else if (reaction == NeedleStrikeHitReaction.Chase)
+            else
             {
                 _chase = new Chase(_hero, enemy);
             }
@@ -438,8 +460,9 @@ namespace RebalancedCrests.Crests.Beast
                     KeepAway();
                     break;
                 case NeedleStrikeHitReaction.Stop:
-                    _speed = _body.linearVelocity.x * StopLeapShare;
-                    StrikeBounce.SetVelocity(_body, new Vector2(_speed, _body.linearVelocity.y));
+                    var leap = _body.linearVelocity * _chase.ShareOfLeapWithoutContact(Mathf.Abs(_body.linearVelocity.x));
+                    _speed = leap.x;
+                    StrikeBounce.SetVelocity(_body, leap);
                     break;
                 case NeedleStrikeHitReaction.Chase:
                     StrikeBounce.SetVelocity(_body, new Vector2(_speed, 0f));
@@ -459,6 +482,11 @@ namespace RebalancedCrests.Crests.Beast
 
         private void FixedUpdate()
         {
+            if (_striking && !Holding)
+            {
+                ReactToEnemyInside();
+            }
+
             if (_reaction == null)
             {
                 return;
@@ -541,7 +569,7 @@ namespace RebalancedCrests.Crests.Beast
             }
 
             Holding = false;
-            _hitBeforeLastSwing = _hit;
+            _stepsSinceLastSwing = 0;
             _reaction = null;
             Mirror(false);
             if (_hitsTwice)
@@ -636,6 +664,14 @@ namespace RebalancedCrests.Crests.Beast
         /// </summary>
         internal static float Remaining(float gap, float moved) => Mathf.Max(0f, Mathf.Min(gap - Space, MaxDistance - moved));
 
+        /// <summary>
+        /// Share of the leap's speed with which she slides to a halt before she touches the enemy.
+        /// </summary>
+        internal float ShareOfLeapWithoutContact(float leapSpeed) => ShareWithoutContact(Gap, leapSpeed);
+
+        internal static float ShareWithoutContact(float gap, float leapSpeed) =>
+            leapSpeed > 0f ? Mathf.Clamp01(gap / (leapSpeed * SlideSeconds)) : 1f;
+
         /// <param name="speed">Current horizontal speed.</param>
         /// <param name="seconds">Time until she should arrive.</param>
         internal float NextSpeed(float speed, float seconds)
@@ -695,6 +731,18 @@ namespace RebalancedCrests.Crests.Beast
             bounce._startX = hero.transform.position.x;
             bounce._logPending = true;
             bounce.Push();
+        }
+
+        /// <summary>
+        /// Ends a push of the first swing, so the last swing's reaction does not have to fight it.
+        /// </summary>
+        internal static void End(HeroController hero)
+        {
+            var bounce = hero.GetComponent<StrikeBounce>();
+            if (bounce)
+            {
+                bounce._stepsLeft = 0;
+            }
         }
 
         /// <summary>
