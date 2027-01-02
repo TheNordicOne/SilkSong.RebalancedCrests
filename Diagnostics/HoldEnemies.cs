@@ -9,7 +9,7 @@ using UnityEngine;
 namespace RebalancedCrests.Diagnostics
 {
     /// <summary>
-    /// Temporary test aid: holds enemies near Hornet in one state of their own AI FSM, by taking away the transitions
+    /// Test aid: holds enemies near Hornet in one state of their own AI FSM, by taking away the transitions
     /// that leave it. Hits, recoil and death run the game's own code.
     /// - Block: the state turns the enemy invincible and leaves on "BLOCKED HIT" to a state that plays the blocked hit,
     ///   which then leads straight back. The directional shield is widened to all sides.

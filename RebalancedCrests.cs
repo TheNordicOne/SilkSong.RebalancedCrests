@@ -9,7 +9,9 @@ using RebalancedCrests.Crests.Hunter;
 using RebalancedCrests.Crests.Reaper;
 using RebalancedCrests.Crests.Wanderer;
 using RebalancedCrests.Crests.Shared;
+#if DEBUG
 using RebalancedCrests.Diagnostics;
+#endif
 using Silksong.ModMenu;
 using Silksong.ModMenu.Plugin;
 using Silksong.ModMenu.Screens;
@@ -69,8 +71,10 @@ namespace RebalancedCrests
             _tweaks.Add(new DrillPogoWindupTweak(Config));
 
             DebugLog.Init(Config, Logger);
+#if DEBUG
             CrestDump.Init(Config, Logger);
             HoldEnemies.Init(Config, Logger, gameObject);
+#endif
             presets.Start();
             HeroEvents.HeroStarted += ApplyTweaks;
             Config.SettingChanged += (_, _) => ApplyTweaks(HeroController.UnsafeInstance);

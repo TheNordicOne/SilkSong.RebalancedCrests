@@ -17,6 +17,8 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Remove="Tests/**"/>
+        <!-- The debug settings only exist in debug builds -->
+        <Compile Remove="Diagnostics/**" Condition="'$(Configuration)' == 'Release'"/>
         <InternalsVisibleTo Include="RebalancedCrests.Tests"/>
     </ItemGroup>
     <ItemGroup>
