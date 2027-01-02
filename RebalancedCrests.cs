@@ -70,7 +70,7 @@ namespace RebalancedCrests
 
             DebugLog.Init(Config, Logger);
             CrestDump.Init(Config, Logger);
-            ForceBlocking.Init(Config, Logger, gameObject);
+            HoldEnemies.Init(Config, Logger, gameObject);
             presets.Start();
             HeroEvents.HeroStarted += ApplyTweaks;
             Config.SettingChanged += (_, _) => ApplyTweaks(HeroController.UnsafeInstance);
