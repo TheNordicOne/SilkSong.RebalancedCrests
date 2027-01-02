@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text;
 using BepInEx.Configuration;
 using GlobalEnums;
 using HarmonyLib;
@@ -536,6 +537,11 @@ namespace RebalancedCrests.Crests.Beast
         private int _stepsLeft;
         private float _startX;
 
+        /// <summary>
+        /// Position and speed at each physics step of the push, for the log.
+        /// </summary>
+        private readonly StringBuilder _trace = new StringBuilder();
+
         internal static void Begin(HeroController hero, float direction, float speed, float seconds)
         {
             var bounce = hero.GetComponent<StrikeBounce>() ?? hero.gameObject.AddComponent<StrikeBounce>();
@@ -545,6 +551,8 @@ namespace RebalancedCrests.Crests.Beast
             bounce._speed = speed;
             bounce._stepsLeft = Mathf.Max(1, Mathf.RoundToInt(seconds / Time.fixedDeltaTime));
             bounce._startX = hero.transform.position.x;
+            bounce._trace.Clear();
+            bounce._trace.Append($"{bounce._stepsLeft} steps at {direction * speed:0.00}:");
             bounce.Push();
         }
 
@@ -582,6 +590,7 @@ namespace RebalancedCrests.Crests.Beast
             if (_hero.hero_state == ActorStates.no_input || state.dashing || state.transitioning || state.dead)
             {
                 _stepsLeft = 0;
+                _trace.Append($" ended by {_hero.hero_state}, dashing {state.dashing}, transitioning {state.transitioning}, dead {state.dead}");
                 return false;
             }
 
@@ -593,14 +602,16 @@ namespace RebalancedCrests.Crests.Beast
 
         private void Step()
         {
+            var speedBefore = _body.linearVelocity.x;
             if (Push())
             {
                 _stepsLeft--;
+                _trace.Append($" [x {_body.position.x - _startX:0.00}, was {speedBefore:0.00}, {_hero.hero_state}, {_body.bodyType}, {_body.constraints}]");
             }
             else if (!float.IsNaN(_startX))
             {
                 var distance = (_hero.transform.position.x - _startX) * _direction;
-                Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, $"Needle Strike bounce moved Hornet back {distance:0.00}");
+                Core.DebugLog.Tweak(NeedleStrikeLeapTweak.Instance, $"Needle Strike bounce moved Hornet back {distance:0.00}, {_trace}");
                 _startX = float.NaN;
             }
         }
