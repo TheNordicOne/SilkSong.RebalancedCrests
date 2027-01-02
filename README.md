@@ -2,7 +2,19 @@
 
 Rebalanced Crests with several tweaks and some new mechanics.
 
-**Recommended:** install [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) too. It lets you change every setting of this mod in the game, even while playing. The mod also works without it.
+## Recommended: Nordic Mod Menu
+
+This mod has no menu of its own. Install [Nordic Mod Menu](https://github.com/TheNordicOne/Silksong.NordicModMenu) as well, and you can change every setting in the game:
+
+![The settings of the Beast crest in Nordic Mod Menu](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
+
+*Rebalanced Crests in Nordic Mod Menu, a separate mod*
+
+- One page for every crest
+- Change settings while you play with F4
+- Only shows the settings that matter for what you turned on
+
+You do not need it. Rebalanced Crests also works without it.
 
 ## Description
 
@@ -16,8 +28,6 @@ It implements all the proposed changes as best as possible, while keeping everyt
 - **Wanderer:** faster run-slash, and two reworks to pick from: Critical Strike harp with a single-swipe Needle Strike, or a harp that turns the multi-hit Needle Strike into a critical swipe
 - **Beast:** faster run-slash, faster and steeper pogo, a Needle Strike that hits twice, more forgiving fury, a blue tool slot
 - **Architect:** optional faster pogo (off by default)
-
-![The settings of the Beast crest in Nordic Mod Menu](https://raw.githubusercontent.com/TheNordicOne/Silksong.RebalancedCrests/main/docs/images/settings.jpg)
 
 ## Artwork
 
