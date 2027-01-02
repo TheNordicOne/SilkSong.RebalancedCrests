@@ -36,7 +36,8 @@ namespace RebalancedCrests.Crests.Reaper
         {
             SwapLocket = config.Bind(Crest.Name, "Tool slots - Swap locket to the Up skill slot", true,
                 "The Up silk skill slot needs the Memory Locket and the Down red tool slot is free instead. A locket "
-                + "already used on the Down slot unlocks the Up slot. Vanilla: the Down slot needs the locket.");
+                + "already used on the Down slot unlocks the Up slot. Vanilla: the Down slot needs the locket.")
+                .OnlyWith(Enabled);
             _instance = this;
         }
 

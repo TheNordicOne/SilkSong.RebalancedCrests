@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using BepInEx.Configuration;
 using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Models;
@@ -27,10 +25,8 @@ namespace RebalancedCrests.Core
         /// </summary>
         internal const string HideDefaultTag = "RebalancedCrests.HideDefault";
 
-        private const string MoveSeparator = " - ";
         private const string SentenceEnd = ". ";
-        private const int MaxFloatSteps = 30;
-        private const string ResetLabel = "Reset to default";
+        internal const string ResetLabel = "Reset to default";
 
         private readonly SettingResetKey _resetKey;
 
@@ -57,7 +53,7 @@ namespace RebalancedCrests.Core
         private AbstractMenuScreen BuildSectionScreen(string section, List<ConfigEntryBase> entries)
         {
             var builder = new PaginatedMenuScreenBuilder(section);
-            var moves = entries.GroupBy(entry => Move(entry.Definition.Key)).ToList();
+            var moves = entries.GroupBy(entry => SettingText.Move(entry.Definition.Key)).ToList();
             var singleMove = moves.Count(move => move.Key != null) == 1;
             var direct = new List<ConfigEntryBase>();
             foreach (var move in moves)
@@ -86,27 +82,11 @@ namespace RebalancedCrests.Core
 
         /// <summary>
         /// Resets the settings shown on a page to their defaults. Pages that only list sub-pages have none. The
-        /// preset is skipped, because resetting it would apply the Default preset to every setting. Saving is
-        /// paused so the file is written once. The elements follow through SettingChanged.
+        /// elements follow through SettingChanged.
         /// </summary>
         private static TextButton ResetButton(List<ConfigEntryBase> entries)
         {
-            var config = entries[0].ConfigFile;
-            return new TextButton(ResetLabel, SettingResetKey.Hint)
-            {
-                OnSubmit = () =>
-                {
-                    var save = config.SaveOnConfigSet;
-                    config.SaveOnConfigSet = false;
-                    foreach (var entry in entries.Where(entry => entry.SettingType != typeof(Preset)))
-                    {
-                        entry.BoxedValue = entry.DefaultValue;
-                    }
-
-                    config.SaveOnConfigSet = save;
-                    config.Save();
-                },
-            };
+            return new TextButton(ResetLabel, SettingResetKey.Hint) { OnSubmit = () => SettingReset.All(entries) };
         }
 
         private IEnumerable<MenuElement> BuildElements(IEnumerable<ConfigEntryBase> entries)
@@ -118,7 +98,7 @@ namespace RebalancedCrests.Core
                     continue;
                 }
 
-                SetText(element, "LabelText", Change(entry.Definition.Key));
+                SetText(element, "LabelText", SettingText.Change(entry.Definition.Key));
                 SetText(element, "DescriptionText", Description(entry));
                 if (element is SelectableElement selectable)
                 {
@@ -134,7 +114,7 @@ namespace RebalancedCrests.Core
             var sentence = FirstSentence(entry.Description.Description);
             return entry.Description.Tags.Contains(HideDefaultTag)
                 ? sentence
-                : $"{sentence} Default: {Display(entry.DefaultValue)}.";
+                : $"{sentence} Default: {SettingText.Display(entry.DefaultValue)}.";
         }
 
         private static void SetText(MenuElement element, string field, string text)
@@ -172,38 +152,10 @@ namespace RebalancedCrests.Core
             }
 
             var element = new ChoiceElement<float>(entry.LabelName(),
-                new FloatStepChoiceModel(range.MinValue, range.MaxValue, MaxFloatSteps), entry.DescriptionLine());
+                new FloatStepChoiceModel(range.MinValue, range.MaxValue), entry.DescriptionLine());
             element.SynchronizeWith(typed);
             menuElement = element;
             return true;
-        }
-
-        private static string Move(string key)
-        {
-            var separator = key.IndexOf(MoveSeparator, StringComparison.Ordinal);
-            return separator > 0 ? key.Substring(0, separator) : null;
-        }
-
-        private static string Change(string key)
-        {
-            var separator = key.IndexOf(MoveSeparator, StringComparison.Ordinal);
-            return separator > 0 ? key.Substring(separator + MoveSeparator.Length) : key;
-        }
-
-        private static string Display(object value)
-        {
-            switch (value)
-            {
-                case bool on:
-                    return on ? "On" : "Off";
-                case float number:
-                    return number.ToString("0.###", CultureInfo.InvariantCulture);
-                case Enum choice:
-                    // Same spelling as ModMenu's choice element ("CriticalStrike" -> "Critical Strike")
-                    return Regex.Replace(choice.ToString(), "(?<=[a-z])(?=[A-Z])", " ");
-                default:
-                    return value.ToString();
-            }
         }
 
         private static string FirstSentence(string description)

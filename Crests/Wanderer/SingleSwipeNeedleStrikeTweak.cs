@@ -50,19 +50,22 @@ namespace RebalancedCrests.Crests.Wanderer
         internal SingleSwipeNeedleStrikeTweak(ConfigFile config)
             : base(Crest.Wanderer)
         {
-            CriticalStrikeDamage = BindDamage(config, "Critical Strike");
-            CriticalStrikeSize = BindSize(config, "Critical Strike");
-            HarpDamage = BindDamage(config, "Harp Needle Strike");
-            HarpSize = BindSize(config, "Harp Needle Strike");
+            CriticalStrikeDamage = BindDamage(config, "Critical Strike", CriticalStrikeTweak.WandererMode.CriticalStrike);
+            CriticalStrikeSize = BindSize(config, "Critical Strike", CriticalStrikeTweak.WandererMode.CriticalStrike);
+            HarpDamage = BindDamage(config, "Harp Needle Strike", CriticalStrikeTweak.WandererMode.HarpNeedleStrike);
+            HarpSize = BindSize(config, "Harp Needle Strike", CriticalStrikeTweak.WandererMode.HarpNeedleStrike);
             FlurrySilkEvery = config.Bind(Crest.Name, "Harp Needle Strike - Silk every Nth hit", 2,
                 new ConfigDescription("Every Nth hit of the multi-hit Needle Strike gives Silk (1 = every hit). "
                     + "Vanilla: only the first hit per enemy.",
-                    new AcceptableValueRange<int>(1, 5)));
+                    new AcceptableValueRange<int>(1, 5)))
+                .OnlyWith(Harp.Mode, mode => mode == CriticalStrikeTweak.WandererMode.HarpNeedleStrike);
             FlurryHarpStrings = config.Bind(Crest.Name, "Harp Needle Strike - Harp charge per strike", 2,
                 new ConfigDescription("Harp strings added by a multi-hit Needle Strike that hits an enemy.",
-                    new AcceptableValueRange<int>(0, 50)));
+                    new AcceptableValueRange<int>(0, 50)))
+                .OnlyWith(Harp.Mode, mode => mode == CriticalStrikeTweak.WandererMode.HarpNeedleStrike);
             SwipeGivesSilk = config.Bind(Crest.Name, "Harp Needle Strike - Swipe gives 1 Silk", true,
-                "The full-harp swipe gives 1 Silk when it hits. Off: it gives none.");
+                "The full-harp swipe gives 1 Silk when it hits. Off: it gives none.")
+                .OnlyWith(Harp.Mode, mode => mode == CriticalStrikeTweak.WandererMode.HarpNeedleStrike);
             _instance = this;
         }
 
@@ -88,18 +91,22 @@ namespace RebalancedCrests.Crests.Wanderer
 
         private float SizeMultiplier => (Harp.IsHarpNeedleStrike ? HarpSize : CriticalStrikeSize).Value;
 
-        private static ConfigEntry<float> BindDamage(ConfigFile config, string mode)
+        private static ConfigEntry<float> BindDamage(ConfigFile config, string mode,
+            CriticalStrikeTweak.WandererMode usedFor)
         {
             return config.Bind(Crest.Wanderer.Name, mode + " - Swipe damage multiplier", 1f,
                 new ConfigDescription("Damage multiplier of the single swipe. 1 = same damage as Hunter's Needle Strike.",
-                    new AcceptableValueRange<float>(0.5f, 3f)));
+                    new AcceptableValueRange<float>(0.5f, 3f)))
+                .OnlyWith(Harp.Mode, current => current == usedFor);
         }
 
-        private static ConfigEntry<float> BindSize(ConfigFile config, string mode)
+        private static ConfigEntry<float> BindSize(ConfigFile config, string mode,
+            CriticalStrikeTweak.WandererMode usedFor)
         {
             return config.Bind(Crest.Wanderer.Name, mode + " - Swipe size multiplier", 1.5f,
                 new ConfigDescription("Size of the single swipe compared to Hunter's normal slash.",
-                    new AcceptableValueRange<float>(1f, 3f)));
+                    new AcceptableValueRange<float>(1f, 3f)))
+                .OnlyWith(Harp.Mode, current => current == usedFor);
         }
 
         internal override void Apply(HeroController hero)

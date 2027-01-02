@@ -19,7 +19,8 @@ namespace RebalancedCrests.Crests.Hunter
             _windupSeconds = config.Bind(Crest.Name, "Down-slash - Windup seconds", 0f,
                 new ConfigDescription(
                     "Windup of the Down-slash in seconds. 0 = it hits the moment you press attack.",
-                    new AcceptableValueRange<float>(0f, 0.5f)));
+                    new AcceptableValueRange<float>(0f, 0.5f)))
+                .OnlyWith(Enabled);
         }
 
         internal override void Apply(HeroController hero)

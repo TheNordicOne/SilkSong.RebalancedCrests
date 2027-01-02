@@ -24,7 +24,8 @@ namespace RebalancedCrests.Crests.Beast
         {
             Seconds = config.Bind(Crest.Name, "Fury - Duration seconds", 6f,
                 new ConfigDescription("How long fury lasts. Vanilla: 5 seconds before hits and damage change it.",
-                    new AcceptableValueRange<float>(1f, 20f)));
+                    new AcceptableValueRange<float>(1f, 20f)))
+                .OnlyWith(Enabled);
             _instance = this;
         }
 
@@ -141,7 +142,8 @@ namespace RebalancedCrests.Crests.Beast
         {
             Masks = config.Bind(Crest.Name, "Fury - Needle Strike masks", 2,
                 new ConfigDescription("Masks one Needle Strike hit heals during fury, within fury's limit of 3. Vanilla: 1.",
-                    new AcceptableValueRange<int>(1, 4)));
+                    new AcceptableValueRange<int>(1, 4)))
+                .OnlyWith(Enabled);
             _instance = this;
         }
 

@@ -29,6 +29,11 @@ namespace RebalancedCrests.Crests
 
         internal string Name { get; }
 
+        /// <summary>
+        /// The game's ID of the crest, without upgrades.
+        /// </summary>
+        internal string Id => _ids[0];
+
         internal bool IsEquipped => PlayerData.instance != null && _ids.Contains(PlayerData.instance.CurrentCrestID);
     }
 }

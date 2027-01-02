@@ -17,7 +17,8 @@ namespace RebalancedCrests.Crests.Reaper
         {
             _scale = config.Bind(Crest.Name, "Needle Strike - Size multiplier", 1.25f,
                 new ConfigDescription("Size multiplier of the Needle Strike. Vanilla: 1.",
-                    new AcceptableValueRange<float>(1f, 2f)));
+                    new AcceptableValueRange<float>(1f, 2f)))
+                .OnlyWith(Enabled);
         }
 
         internal override void Apply(HeroController hero)

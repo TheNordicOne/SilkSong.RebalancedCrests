@@ -20,7 +20,8 @@ namespace RebalancedCrests.Crests.Reaper
         {
             Seconds = config.Bind(Crest.Name, "Silk Steal - Duration seconds", 10f,
                 new ConfigDescription("How long Silk Steal lasts. Vanilla: 10 seconds.",
-                    new AcceptableValueRange<float>(1f, 30f)));
+                    new AcceptableValueRange<float>(1f, 30f)))
+                .OnlyWith(Enabled);
             _instance = this;
         }
 

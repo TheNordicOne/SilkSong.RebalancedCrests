@@ -1,0 +1,330 @@
+using System;
+using BepInEx.Configuration;
+using RebalancedCrests.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace RebalancedCrests.Menu
+{
+    /// <summary>
+    /// The part of a setting row that shows and changes the value. Controls only write the setting. They are
+    /// redrawn when the setting changes, no matter where it was changed.
+    /// </summary>
+    internal abstract class Control
+    {
+        internal const float Width = 330f;
+        protected const int FontSize = 26;
+
+        protected Control(ConfigEntryBase entry)
+        {
+            Entry = entry;
+        }
+
+        protected ConfigEntryBase Entry { get; }
+
+        internal abstract void Refresh();
+
+        /// <summary>
+        /// Left (-1) or right (1) on the keyboard or controller.
+        /// </summary>
+        internal virtual void Step(int direction)
+        {
+        }
+
+        /// <summary>
+        /// Confirm on the keyboard or controller.
+        /// </summary>
+        internal virtual void Use()
+        {
+        }
+
+        /// <summary>
+        /// A click on the row outside the control.
+        /// </summary>
+        internal virtual void RowClicked()
+        {
+        }
+
+        internal static Control Create(ConfigEntryBase entry, RectTransform box, KeyCapture capture)
+        {
+            switch (entry)
+            {
+                case ConfigEntry<bool> toggle:
+                    return new ToggleControl(toggle, box);
+                case ConfigEntry<int> number when number.Description.AcceptableValues is AcceptableValueRange<int> range:
+                    return new SliderControl(entry, box, new NumberSteps(range.MinValue, range.MaxValue, 1f),
+                        () => number.Value, value => number.Value = Mathf.RoundToInt(value));
+                case ConfigEntry<float> number when number.Description.AcceptableValues is AcceptableValueRange<float> range:
+                    return new SliderControl(entry, box, new NumberSteps(range.MinValue, range.MaxValue),
+                        () => number.Value, value => number.Value = value);
+                case ConfigEntry<KeyboardShortcut> key:
+                    return new KeyControl(key, box, capture);
+                default:
+                    return entry.SettingType.IsEnum ? new ChoiceControl(entry, box) : null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A switch.
+    /// </summary>
+    internal sealed class ToggleControl : Control
+    {
+        private const float TrackWidth = 52f;
+        private const float TrackHeight = 24f;
+        private const float KnobSize = 16f;
+        private const float Gap = (TrackHeight - KnobSize) / 2f;
+
+        private readonly ConfigEntry<bool> _entry;
+        private readonly Image _track;
+        private readonly Image _knob;
+        private readonly Text _label;
+
+        internal ToggleControl(ConfigEntry<bool> entry, RectTransform box) : base(entry)
+        {
+            _entry = entry;
+            var top = (box.sizeDelta.y - TrackHeight) / 2f;
+            _track = Look.Box("Track", box, 0f, top, TrackWidth, TrackHeight).Fill(Look.Faint, Look.Pill);
+            _knob = Look.Box("Knob", _track.transform, Gap, Gap, KnobSize, KnobSize).Fill(Look.Bright, Look.Circle);
+            _label = Look.Box("Value", box, TrackWidth + 16f, 0f, 100f, box.sizeDelta.y).Label("", FontSize, Look.Bright);
+        }
+
+        internal override void Refresh()
+        {
+            var on = _entry.Value;
+            _track.color = on ? Look.Accent : Look.Faint;
+            _knob.color = on ? Look.Bright : Look.Dim;
+            _knob.rectTransform.anchoredPosition = new Vector2(on ? TrackWidth - KnobSize - Gap : Gap, -Gap);
+            _label.text = SettingText.Display(on);
+            _label.color = on ? Look.Bright : Look.Dim;
+        }
+
+        internal override void Step(int direction) => Set(direction > 0);
+
+        internal override void Use() => Set(!_entry.Value);
+
+        internal override void RowClicked() => Use();
+
+        private void Set(bool on)
+        {
+            if (_entry.Value == on)
+            {
+                return;
+            }
+
+            _entry.Value = on;
+            Sounds.Change();
+        }
+    }
+
+    /// <summary>
+    /// One of several options, with an arrow on each side and a dot per option below.
+    /// </summary>
+    internal sealed class ChoiceControl : Control
+    {
+        private const float ArrowWidth = 44f;
+        private const float DotSize = 6f;
+        private const float DotGap = 8f;
+
+        private readonly Array _values;
+        private readonly Text _label;
+        private readonly Image[] _dots;
+
+        internal ChoiceControl(ConfigEntryBase entry, RectTransform box) : base(entry)
+        {
+            _values = Enum.GetValues(entry.SettingType);
+            var height = box.sizeDelta.y;
+            AddArrow(box, 0f, "<", -1);
+            AddArrow(box, Width - ArrowWidth, ">", 1);
+            _label = Look.Box("Value", box, ArrowWidth, -3f, Width - 2f * ArrowWidth, height)
+                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
+            _dots = new Image[_values.Length];
+            var left = (Width - _values.Length * DotSize - (_values.Length - 1) * DotGap) / 2f;
+            for (var i = 0; i < _dots.Length; i++)
+            {
+                _dots[i] = Look.Box("Dot", box, left + i * (DotSize + DotGap), height - DotSize - 2f, DotSize, DotSize)
+                    .Fill(Look.Faint, Look.Circle);
+            }
+        }
+
+        private int Index => Array.IndexOf(_values, Entry.BoxedValue);
+
+        internal override void Refresh()
+        {
+            _label.text = SettingText.Display(Entry.BoxedValue);
+            for (var i = 0; i < _dots.Length; i++)
+            {
+                _dots[i].color = i == Index ? Look.Accent : Look.Faint;
+            }
+        }
+
+        internal override void Step(int direction)
+        {
+            Entry.BoxedValue = _values.GetValue((Index + direction + _values.Length) % _values.Length);
+            Sounds.Change();
+        }
+
+        internal override void Use() => Step(1);
+
+        private void AddArrow(RectTransform box, float x, string arrow, int direction)
+        {
+            var area = Look.Box("Arrow", box, x, 0f, ArrowWidth, box.sizeDelta.y);
+            area.CatchMouse();
+            Look.Box("Text", area, 0f, 0f, ArrowWidth, area.sizeDelta.y).Label(arrow, 30, Look.Bright, TextAnchor.MiddleCenter);
+            area.gameObject.AddComponent<MouseArea>().Clicked = () => Step(direction);
+        }
+    }
+
+    /// <summary>
+    /// A number in a range. The small line on the bar marks the default.
+    /// </summary>
+    internal sealed class SliderControl : Control
+    {
+        private const float BarWidth = 230f;
+        private const float BarHeight = 6f;
+        private const float KnobSize = 20f;
+        private const float MarkHeight = 18f;
+
+        private readonly NumberSteps _steps;
+        private readonly Func<float> _get;
+        private readonly Action<float> _set;
+        private readonly RectTransform _fill;
+        private readonly RectTransform _knob;
+        private readonly Text _label;
+
+        internal SliderControl(ConfigEntryBase entry, RectTransform box, NumberSteps steps, Func<float> get, Action<float> set)
+            : base(entry)
+        {
+            _steps = steps;
+            _get = get;
+            _set = set;
+            var height = box.sizeDelta.y;
+            var area = Look.Box("Slider", box, 0f, 0f, BarWidth, height);
+            area.CatchMouse();
+            var mouse = area.gameObject.AddComponent<MouseArea>();
+            mouse.Pressed = mouse.Dragged = MoveTo;
+            var top = (height - BarHeight) / 2f;
+            Look.Box("Bar", area, 0f, top, BarWidth, BarHeight).Fill(Look.Faint, Look.Pill);
+            _fill = Look.Box("Fill", area, 0f, top, BarHeight, BarHeight);
+            _fill.Fill(Look.Accent, Look.Pill);
+            var mark = X(Convert.ToSingle(entry.DefaultValue));
+            Look.Box("Default", area, mark - 1f, (height - MarkHeight) / 2f, 2f, MarkHeight).Fill(Look.Dim);
+            _knob = Look.Box("Knob", area, 0f, (height - KnobSize) / 2f, KnobSize, KnobSize);
+            _knob.Fill(Look.Bright, Look.Circle);
+            _label = Look.Box("Value", box, BarWidth + 20f, 0f, Width - BarWidth - 20f, height).Label("", FontSize, Look.Bright);
+        }
+
+        internal override void Refresh()
+        {
+            var x = X(_get());
+            _fill.sizeDelta = new Vector2(Mathf.Max(x, BarHeight), BarHeight);
+            _knob.anchoredPosition = new Vector2(x - KnobSize / 2f, _knob.anchoredPosition.y);
+            _label.text = SettingText.Display(Entry.BoxedValue);
+        }
+
+        internal override void Step(int direction) => Set(_steps.Next(_get(), direction));
+
+        private void MoveTo(float x) => Set(_steps.Nearest(Share(x)));
+
+        private void Set(float value)
+        {
+            if (Mathf.Approximately(value, _get()))
+            {
+                return;
+            }
+
+            _set(value);
+            Sounds.Slide();
+        }
+
+        /// <summary>
+        /// The knob stays inside the bar, so the range starts and ends half a knob in.
+        /// </summary>
+        private float X(float value) => KnobSize / 2f + _steps.Share(value) * (BarWidth - KnobSize);
+
+        private static float Share(float x) => Mathf.Clamp01((x - KnobSize / 2f) / (BarWidth - KnobSize));
+    }
+
+    /// <summary>
+    /// A key. Confirm or click it, then press the new key.
+    /// </summary>
+    internal sealed class KeyControl : Control
+    {
+        private const float KeyWidth = 220f;
+
+        private readonly ConfigEntry<KeyboardShortcut> _entry;
+        private readonly KeyCapture _capture;
+        private readonly Text _label;
+
+        internal KeyControl(ConfigEntry<KeyboardShortcut> entry, RectTransform box, KeyCapture capture) : base(entry)
+        {
+            _entry = entry;
+            _capture = capture;
+            var key = Look.Box("Key", box, 0f, 4f, KeyWidth, box.sizeDelta.y - 8f);
+            key.Fill(Look.Highlight);
+            key.CatchMouse();
+            key.gameObject.AddComponent<MouseArea>().Clicked = Use;
+            _label = Look.Box("Value", key, 0f, 0f, KeyWidth, key.sizeDelta.y)
+                .Label("", FontSize, Look.Bright, TextAnchor.MiddleCenter);
+        }
+
+        internal override void Refresh()
+        {
+            _label.text = SettingText.Display(_entry.Value);
+            _label.color = Look.Bright;
+        }
+
+        internal override void Use()
+        {
+            _label.text = "Press a key";
+            _label.color = Look.Accent;
+            _capture.Listen(shortcut =>
+            {
+                if (shortcut.HasValue)
+                {
+                    _entry.Value = shortcut.Value;
+                }
+
+                Refresh();
+            });
+        }
+    }
+
+    /// <summary>
+    /// Passes mouse presses, clicks and drags on, with x counted from the left edge. Being the drag handler also keeps
+    /// the page from scrolling along.
+    /// </summary>
+    internal sealed class MouseArea : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IInitializePotentialDragHandler, IDragHandler
+    {
+        internal Action Clicked { get; set; }
+
+        internal Action<float> Pressed { get; set; }
+
+        internal Action<float> Dragged { get; set; }
+
+        public void OnPointerDown(PointerEventData eventData) => Call(Pressed, eventData);
+
+        public void OnDrag(PointerEventData eventData) => Call(Dragged, eventData);
+
+        public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                Clicked?.Invoke();
+            }
+        }
+
+        private void Call(Action<float> action, PointerEventData eventData)
+        {
+            if (action != null && eventData.button == PointerEventData.InputButton.Left
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, eventData.position,
+                    eventData.pressEventCamera, out var point))
+            {
+                action(point.x);
+            }
+        }
+    }
+}

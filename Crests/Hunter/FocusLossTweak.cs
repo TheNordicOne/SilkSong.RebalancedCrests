@@ -24,7 +24,8 @@ namespace RebalancedCrests.Crests.Hunter
             Amount = config.Bind(Crest.Name, "Focus - Lost per hit", 6,
                 new ConfigDescription(
                     "Focus lost per hit taken, regardless of masks lost or double damage.",
-                    new AcceptableValueRange<int>(0, 18)));
+                    new AcceptableValueRange<int>(0, 18)))
+                .OnlyWith(Enabled);
             _instance = this;
         }
 

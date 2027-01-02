@@ -14,7 +14,8 @@ namespace RebalancedCrests.Crests.Reaper
                 "During Silk Steal, every hit drops the same number of Silk fragments. Vanilla: random 1-3 (average 1.8). Enemies that always drop 1 fragment are not changed.")
         {
             Count = config.Bind(Crest.Name, "Silk Steal - Fragments per hit", 2,
-                new ConfigDescription("Silk fragments per hit. 3 fragments = 1 Silk.", new AcceptableValueRange<int>(0, 9)));
+                new ConfigDescription("Silk fragments per hit. 3 fragments = 1 Silk.", new AcceptableValueRange<int>(0, 9)))
+                .OnlyWith(Enabled);
             ReaperPayoutPatch.Fixed = this;
         }
 
@@ -32,7 +33,8 @@ namespace RebalancedCrests.Crests.Reaper
         {
             Count = config.Bind(Crest.Name, "Silk Steal - Needle Strike fragments per hit", 6,
                 new ConfigDescription("Silk fragments per Needle Strike hit. 3 fragments = 1 Silk.",
-                    new AcceptableValueRange<int>(0, 18)));
+                    new AcceptableValueRange<int>(0, 18)))
+                .OnlyWith(Enabled);
             ReaperPayoutPatch.NeedleStrike = this;
         }
 

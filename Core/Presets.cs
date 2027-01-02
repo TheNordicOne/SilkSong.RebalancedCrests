@@ -43,8 +43,9 @@ namespace RebalancedCrests.Core
         {
             _config = config;
             _preset = config.Bind("General", "Mod - Preset", Preset.Default,
-                "Default: the recommended values. Custom: your own values. Changing any setting switches to Custom, "
-                + "and switching back to Custom restores them.");
+                new ConfigDescription(
+                    "Default: the recommended values. Custom: your own values. Changing any setting switches to Custom, "
+                    + "and switching back to Custom restores them.", null, SettingReset.SkipTag));
             _customPath = Path.ChangeExtension(config.ConfigFilePath, "custom.txt");
         }
 

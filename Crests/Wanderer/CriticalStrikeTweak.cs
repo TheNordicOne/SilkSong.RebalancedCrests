@@ -44,10 +44,12 @@ namespace RebalancedCrests.Crests.Wanderer
                 + "swipe. Uses the 'Harp Needle Strike - ...' settings.");
             CriticalStrikeHitsToFill = config.Bind(Crest.Name, "Critical Strike - Hits to fill harp", 7,
                 new ConfigDescription("Nail hits on enemies needed to fill the harp.",
-                    new AcceptableValueRange<int>(1, 50)));
+                    new AcceptableValueRange<int>(1, 50)))
+                .OnlyWith(Mode, mode => mode == WandererMode.CriticalStrike);
             HarpNeedleStrikeHitsToFill = config.Bind(Crest.Name, "Harp Needle Strike - Hits to fill harp", 7,
                 new ConfigDescription("Harp strings needed to fill the harp. Each nail hit on an enemy adds one.",
-                    new AcceptableValueRange<int>(1, 50)));
+                    new AcceptableValueRange<int>(1, 50)))
+                .OnlyWith(Mode, mode => mode == WandererMode.HarpNeedleStrike);
             _instance = this;
         }
 

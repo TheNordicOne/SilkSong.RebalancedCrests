@@ -35,7 +35,8 @@ namespace RebalancedCrests.Crests.Beast
         {
             Placement = config.Bind(Crest.Name, "Tool slots - Extra blue slot placement", SlotPlacement.ReplaceYellowSlot,
                 "ReplaceYellowSlot: the left yellow slot becomes blue (it still has to be unlocked). "
-                + "AboveUpSlot: a new, unlocked slot above the Up tool slot.");
+                + "AboveUpSlot: a new, unlocked slot above the Up tool slot.")
+                .OnlyWith(Enabled);
         }
 
         private ConfigEntry<SlotPlacement> Placement { get; }

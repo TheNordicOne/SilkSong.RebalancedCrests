@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Models;
@@ -6,29 +5,16 @@ using Silksong.ModMenu.Models;
 namespace RebalancedCrests.Core
 {
     /// <summary>
-    /// ModMenu choice model for a ranged float: left/right step along a grid of 'step' from 'min', clamped to the
-    /// range. A value off the grid (e.g. typed into the config file) moves to the next grid value.
+    /// ModMenu choice model for a ranged float: left/right step along <see cref="NumberSteps"/>.
     /// </summary>
     internal sealed class FloatStepChoiceModel : AbstractValueModel<float>, IChoiceModel<float>
     {
-        private const float Epsilon = 0.0001f;
-        private static readonly float[] NiceSteps = { 0.01f, 0.02f, 0.05f, 0.1f, 0.2f, 0.25f, 0.5f, 1f, 2f, 5f, 10f };
-
-        private readonly float _min;
-        private readonly float _max;
-        private readonly float _step;
+        private readonly NumberSteps _steps;
         private float _value;
 
-        internal FloatStepChoiceModel(float min, float max, int maxSteps)
+        internal FloatStepChoiceModel(float min, float max)
         {
-            _min = min;
-            _max = max;
-            _step = Array.Find(NiceSteps, step => (max - min) / step <= maxSteps + Epsilon);
-            if (_step == 0f)
-            {
-                _step = (max - min) / maxSteps;
-            }
-
+            _steps = new NumberSteps(min, max);
             _value = min;
         }
 
@@ -36,7 +22,7 @@ namespace RebalancedCrests.Core
 
         public override bool SetValue(float value)
         {
-            if (value < _min - Epsilon || value > _max + Epsilon)
+            if (!_steps.Contains(value))
             {
                 return false;
             }
@@ -50,23 +36,16 @@ namespace RebalancedCrests.Core
             return true;
         }
 
-        public bool MoveLeft() => MoveTo((float)Math.Ceiling((_value - _min) / _step - Epsilon) - 1);
+        public bool MoveLeft() => Move(-1);
 
-        public bool MoveRight() => MoveTo((float)Math.Floor((_value - _min) / _step + Epsilon) + 1);
+        public bool MoveRight() => Move(1);
 
         public override LocalizedText DisplayString() => _value.ToString("0.###", CultureInfo.InvariantCulture);
 
-        private bool MoveTo(float gridIndex)
+        private bool Move(int direction)
         {
-            var value = (float)Math.Round(Math.Min(_max, Math.Max(_min, _min + gridIndex * _step)), 4);
-            if (Math.Abs(value - _value) < Epsilon)
-            {
-                return false;
-            }
-
-            _value = value;
-            InvokeOnValueChanged();
-            return true;
+            var value = _steps.Next(_value, direction);
+            return value != _value && SetValue(value);
         }
     }
 }

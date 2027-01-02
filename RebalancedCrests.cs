@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using RebalancedCrests.Core;
 using RebalancedCrests.Crests;
@@ -9,10 +11,12 @@ using RebalancedCrests.Crests.Hunter;
 using RebalancedCrests.Crests.Reaper;
 using RebalancedCrests.Crests.Wanderer;
 using RebalancedCrests.Crests.Shared;
+using RebalancedCrests.Menu;
 #if DEBUG
 using RebalancedCrests.Diagnostics;
 #endif
 using Silksong.ModMenu;
+using Silksong.ModMenu.Elements;
 using Silksong.ModMenu.Plugin;
 using Silksong.ModMenu.Screens;
 
@@ -20,55 +24,21 @@ namespace RebalancedCrests
 {
     [BepInPlugin("com.thenordicone.rebalancedcrests", "Rebalanced Crests", "2.1.0")]
     [BepInDependency(ModMenuPlugin.Id)]
-    public class RebalancedCrests : BaseUnityPlugin, IModMenuCustomMenu
+    public class RebalancedCrests : BaseUnityPlugin, IModMenuCustomElement
     {
-        private readonly List<Tweak> _tweaks = new List<Tweak>();
+        private List<Tweak> _tweaks = new List<Tweak>();
+        private SettingResetKey _resetKey;
 
         private void Awake()
         {
+            _resetKey = gameObject.AddComponent<SettingResetKey>();
             Tweak.BindGeneral(Config);
             var presets = new Presets(Config);
-            foreach (var crest in Crest.All)
-            {
-                _tweaks.Add(new MovementAfterAttackTweak(Config, crest));
-            }
-
-            _tweaks.Add(new PogoWindupTweak(Config));
-            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Hunter, 0.1667f, -1, false, "Attack Antic"));
-            _tweaks.Add(new NeedleStrikePushbackTweak(Config));
-            _tweaks.Add(new FocusLossTweak(Config));
-
-            _tweaks.Add(new UpSlashInFrontTweak(Config));
-            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Reaper, 0.125f, -1, false, "Reaper Antic"));
-            _tweaks.Add(new NeedleStrikeRangeTweak(Config));
-            _tweaks.Add(new DownSlashTweak(Config));
-            _tweaks.Add(new FixedSilkBundlesTweak(Config));
-            _tweaks.Add(new NeedleStrikeSilkBundlesTweak(Config));
-            _tweaks.Add(new BindEffectDurationTweak(Config));
-            _tweaks.Add(new SilkStealDurationTweak(Config));
-            _tweaks.Add(GlowBlinkTweak.SilkSteal(Config));
-            _tweaks.Add(new HarvestBindTweak(Config));
-            _tweaks.Add(new UpSkillSlotTweak(Config));
-
-            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Wanderer, 0.1111f, 2, false, "Wanderer Nml", "Wanderer Alt"));
-            _tweaks.Add(new CriticalStrikeTweak(Config));
-            _tweaks.Add(new SingleSwipeNeedleStrikeTweak(Config));
-
-            _tweaks.Add(FsmWindupTweak.RunSlash(Config, Crest.Beast, 0.2083f, -1, true, "Warrior Antic", "Warrior Leap"));
-            _tweaks.Add(FsmWindupTweak.DownSlash(Config, Crest.Beast, 0.1583f, "SpinBall Antic", "Spinball Launch Start"));
-            _tweaks.Add(new NeedleStrikeStyleTweak(Config));
-            _tweaks.Add(new PogoAngleTweak(Config));
-            _tweaks.Add(new FuryDurationTweak(Config));
-            _tweaks.Add(new FuryKillHealTweak(Config));
-            _tweaks.Add(new FuryNeedleStrikeHealTweak(Config));
-            _tweaks.Add(GlowBlinkTweak.Fury(Config));
-            _tweaks.Add(new ExtraBlueSlotTweak(Config));
-            var needolinPiano = new NeedolinPianoTweak(Config);
-            _tweaks.Add(needolinPiano);
+            CustomMenu.Bind(Config);
+            _tweaks = CreateTweaks(Config);
+            var needolinPiano = _tweaks.OfType<NeedolinPianoTweak>().Single();
             StartCoroutine(needolinPiano.Load(System.IO.Path.GetDirectoryName(Info.Location)));
             gameObject.AddComponent<NeedolinWatcher>().Tweak = needolinPiano;
-
-            _tweaks.Add(new DrillPogoWindupTweak(Config));
 
             DebugLog.Init(Config, Logger);
 #if DEBUG
@@ -84,13 +54,61 @@ namespace RebalancedCrests
             {
                 Logger.LogInfo($"Patched {method.DeclaringType?.Name}.{method.Name}");
             }
+            CustomMenu.Init(gameObject, Config, _resetKey, Info.Metadata.Name);
             Logger.LogInfo("loaded");
         }
 
-        public AbstractMenuScreen BuildCustomMenu()
+        internal static List<Tweak> CreateTweaks(ConfigFile config)
         {
-            var resetKey = GetComponent<SettingResetKey>() ?? gameObject.AddComponent<SettingResetKey>();
-            return new ModMenuConfigFactory(resetKey).BuildMenu(Info.Metadata.Name, Config);
+            var tweaks = new List<Tweak>();
+            foreach (var crest in Crest.All)
+            {
+                tweaks.Add(new MovementAfterAttackTweak(config, crest));
+            }
+
+            tweaks.Add(new PogoWindupTweak(config));
+            tweaks.Add(FsmWindupTweak.RunSlash(config, Crest.Hunter, 0.1667f, -1, false, "Attack Antic"));
+            tweaks.Add(new NeedleStrikePushbackTweak(config));
+            tweaks.Add(new FocusLossTweak(config));
+
+            tweaks.Add(new UpSlashInFrontTweak(config));
+            tweaks.Add(FsmWindupTweak.RunSlash(config, Crest.Reaper, 0.125f, -1, false, "Reaper Antic"));
+            tweaks.Add(new NeedleStrikeRangeTweak(config));
+            tweaks.Add(new DownSlashTweak(config));
+            tweaks.Add(new FixedSilkBundlesTweak(config));
+            tweaks.Add(new NeedleStrikeSilkBundlesTweak(config));
+            tweaks.Add(new BindEffectDurationTweak(config));
+            tweaks.Add(new SilkStealDurationTweak(config));
+            tweaks.Add(GlowBlinkTweak.SilkSteal(config));
+            tweaks.Add(new HarvestBindTweak(config));
+            tweaks.Add(new UpSkillSlotTweak(config));
+
+            tweaks.Add(FsmWindupTweak.RunSlash(config, Crest.Wanderer, 0.1111f, 2, false, "Wanderer Nml", "Wanderer Alt"));
+            tweaks.Add(new CriticalStrikeTweak(config));
+            tweaks.Add(new SingleSwipeNeedleStrikeTweak(config));
+
+            tweaks.Add(FsmWindupTweak.RunSlash(config, Crest.Beast, 0.2083f, -1, true, "Warrior Antic", "Warrior Leap"));
+            tweaks.Add(FsmWindupTweak.DownSlash(config, Crest.Beast, 0.1583f, "SpinBall Antic", "Spinball Launch Start"));
+            tweaks.Add(new NeedleStrikeStyleTweak(config));
+            tweaks.Add(new PogoAngleTweak(config));
+            tweaks.Add(new FuryDurationTweak(config));
+            tweaks.Add(new FuryKillHealTweak(config));
+            tweaks.Add(new FuryNeedleStrikeHealTweak(config));
+            tweaks.Add(GlowBlinkTweak.Fury(config));
+            tweaks.Add(new ExtraBlueSlotTweak(config));
+            tweaks.Add(new NeedolinPianoTweak(config));
+
+            tweaks.Add(new DrillPogoWindupTweak(config));
+            return tweaks;
+        }
+
+        public SelectableElement BuildCustomElement()
+        {
+            var name = Info.Metadata.Name;
+            var menu = new ModMenuConfigFactory(_resetKey).BuildMenu(name, Config);
+            var entry = new TextButton(name) { OnSubmit = () => MenuScreenNavigation.Show(menu) };
+            CustomMenu.SetModsEntry(entry);
+            return entry;
         }
 
         private void ApplyTweaks(HeroController hero)

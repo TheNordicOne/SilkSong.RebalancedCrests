@@ -29,7 +29,8 @@ namespace RebalancedCrests.Crests.Reaper
         {
             SilkCost = config.Bind(Crest.Name, "Bind - Harvest Bind Silk cost", 4,
                 new ConfigDescription("Silk spent on a Harvest Bind. Vanilla bind: 9.",
-                    new AcceptableValueRange<int>(0, 9)));
+                    new AcceptableValueRange<int>(0, 9)))
+                .OnlyWith(Enabled);
         }
 
         private ConfigEntry<int> SilkCost { get; }

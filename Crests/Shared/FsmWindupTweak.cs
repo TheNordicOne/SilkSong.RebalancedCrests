@@ -44,7 +44,8 @@ namespace RebalancedCrests.Crests.Shared
                 new ConfigDescription(
                     $"Windup of the {move} in seconds. 0 = it hits the moment you press attack. "
                     + $"Values of {vanillaSeconds:0.####} or more behave like vanilla.",
-                    new AcceptableValueRange<float>(0f, vanillaSeconds)));
+                    new AcceptableValueRange<float>(0f, vanillaSeconds)))
+                .OnlyWith(Enabled);
         }
 
         /// <summary>
